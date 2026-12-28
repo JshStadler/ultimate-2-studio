@@ -49,5 +49,8 @@ export function readPad(pad: PadReading | null): LiveInput {
 
 export function pickPad(pads: readonly (PadReading | null)[]): PadReading | null {
   const on = pads.filter((p): p is PadReading => p !== null)
-  return on.find((p) => /2dc8/i.test(p.id)) ?? on[0] ?? null
+  const supported=on.filter(p=>p.mapping==='standard')
+  const active=supported.filter(p=>p.buttons.some(b=>b.pressed || b.value>0.12) || p.axes.some(v=>Math.abs(v)>0.15))
+  const candidates=active.length ? active : supported.length ? supported : on
+  return candidates.find(p=>/2dc8|8bitdo/i.test(p.id)) ?? candidates[0] ?? null
 }

@@ -10,6 +10,7 @@ async function demo(page: Page) {
 test('modo demo: lê, remapeia um botão, confirma e vê aplicado', async ({ page }) => {
   await demo(page)
   await expect(page.getByText(/Demo/)).toBeVisible()
+  await page.getByLabel('Auto-apply').uncheck()
 
   await page.getByRole('button', { name: 'Buttons ABXY' }).click()
   await expect(page.getByLabel('A', { exact: true })).toBeFocused()
@@ -32,7 +33,7 @@ test('cabe em 375px sem rolagem horizontal', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   await page.getByRole('button', { name: 'Try demo' }).click()
   await expect(page.getByRole('status')).toHaveText('Settings loaded.')
-  for (const name of ['Buttons', 'Sticks', 'Triggers', 'LEDs', 'Profile']) {
+  for (const name of ['Buttons', 'Sticks', 'Triggers', 'Profile', 'LEDs']) {
     await page.getByRole('button', { name, exact: true }).click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   }
@@ -83,24 +84,16 @@ test('gamepad com o A apertado acende o A no desenho da tela inicial', async ({ 
   await expect(page.locator('svg.pad [data-part="B"]')).not.toHaveClass(LIT)
 })
 
-test('preview pulses on request with reduced motion enabled and stops above the warning threshold', async ({page})=>{
-  await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto('./')
-  const halo=page.locator('.halo')
-  await expect(halo).toHaveCSS('animation-name','none')
-  await page.getByRole('button',{name:'Play pulse'}).click()
-  await expect(halo).toHaveCSS('animation-name','home-ring-preview')
-  const levels=await halo.evaluate(el=>{
-    const [a]=el.getAnimations(); if (!a) throw Error('No animation')
-    a.pause()
-    a.currentTime=0
-    const low=Number(getComputedStyle(el).opacity)
-    a.currentTime=1048
-    return [low, Number(getComputedStyle(el).opacity)]
-  })
-  expect(levels[0]).toBeLessThan(.25)
-  expect(levels[1]).toBeGreaterThan(.95)
-  await page.locator('#level').press('End')
-  await expect(halo).toHaveCSS('animation-name','none')
-  await expect(page.getByText('Steady')).toBeVisible()
+test('automatic saving and the two integrated pulse indicators',async({page})=>{
+  await demo(page)
+  await page.getByLabel('A',{exact:true}).selectOption('B')
+  await expect(page.getByRole('status')).toHaveText('Saved and verified.')
+  await page.getByRole('button',{name:'LEDs',exact:true}).click()
+  await page.getByRole('button',{name:'Simulate warning'}).click()
+  await expect(page.locator('.home-glow')).toHaveCount(2)
+  for (const glow of await page.locator('.home-glow').all()) {
+    await expect(glow).toHaveCSS('animation-name','home-rise')
+  }
+  await page.getByRole('button',{name:'Stop pulse'}).click()
+  await expect(page.locator('.app')).not.toHaveAttribute('data-pulse')
 })

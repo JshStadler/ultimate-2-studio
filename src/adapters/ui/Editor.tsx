@@ -28,6 +28,8 @@ const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2:
 const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
 interface Props extends ExtrasProps {
+  preview:boolean
+  setPreview:(v:boolean)=>void
   state: State
   dispatch: Dispatch<Action>
   panel: PanelKey
@@ -35,7 +37,7 @@ interface Props extends ExtrasProps {
   changed: ReadonlySet<string>
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, extras, accessExtras }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, extras, accessExtras, auto, preview, setPreview }: Props) {
   const doc = state.doc as ConfigDoc
   const wide = doc.lights && state.snap?.record.toBytes()[505] !== 0xd2
   const factory = state.profile === 3
@@ -65,17 +67,17 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
 
   return (
     <>
-      <div className="tiles" role="group" aria-label="Categories">
-        {PANELS.map(([key, name]) => (
+      {panel!=='leds' && <div className="tiles profile-tools" role="group" aria-label="Categories">
+        {PANELS.filter(([k])=>k!=='leds').map(([key, name]) => (
           <button key={key} type="button" className="tile" aria-pressed={key === panel} onClick={() => onPanel(key)}>
             {ICONS[key]}<span>{name}</span>
           </button>
         ))}
-      </div>
+      </div>}
       <section className="panel" aria-labelledby="panel-title">
-        <h2 id="panel-title">{title}</h2>
+        <h2 id="panel-title">{panel==='leds'?'Shared lighting':title}</h2>
         {panel==='buttons' && factory && <DefaultExtras extras={live} accessExtras={accessExtras}
-          active={doc.cur_slot===3} wired={!state.demo && state.snap?.info.devicePid===0x6012 && !!wide}/>}
+          active={doc.cur_slot===3} auto={auto} wired={!state.demo && !!wide}/>}
         {!factory && (panel==='sticks' || panel==='triggers') &&
           <p className="custom-note">{profileLabel(n)} only · {panel==='sticks'?'Deadzones, ranges, axis inversion and swaps':'Trigger ranges, swaps and rumble'} are saved separately for each custom profile.</p>}
         {panel==='buttons' && !factory && slot.flag==='enabled' && <p className="custom-note">◆ Custom mapping · Hover for the default</p>}
@@ -96,7 +98,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
               const max = key==='brightness' ? (wide?100:15) : (wide?99:50)
               const text = value===0 ? '0% · Off' : value+'%'
               return <div key={key} className="light-slider">
-                <label htmlFor={'light-'+key}>{label}<strong aria-hidden="true">{text}</strong></label>
+                <label htmlFor={'light-'+key}>{key==='brightness' && <span className="home-sample home-glow" aria-hidden="true"/>}{label}<strong aria-hidden="true">{text}</strong></label>
                 <input id={'light-'+key} type="range" min={min} max={max} step={1}
                   value={value} aria-valuetext={text} onChange={e=>set(+e.target.value)}
                   style={{'--p':((value-min)/(max-min)*100)+'%'} as CSSProperties} />
@@ -104,14 +106,18 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
               </div>
             })}
             {doc.lights.warning>0 && doc.lights.brightness>0 && <p className="hint">On battery power, the Home ring pulses at {doc.lights.warning}% or below.</p>}
-            <p className="hint">Use Review changes to save. These settings also apply to Bluetooth after reconnecting.</p>
+            <button className="pulse-button" type="button" aria-pressed={preview && !!doc.lights.brightness && !!doc.lights.warning}
+              disabled={!doc.lights.brightness || !doc.lights.warning} onClick={()=>setPreview(!preview)}>
+              {preview && doc.lights.brightness && doc.lights.warning?'Stop pulse':'Simulate warning'}</button>
+            <p className="hint">The simulation lights the diagram and brightness indicator only. Reconnect Bluetooth to load saved changes.</p>
           </fieldset>
         )}
         {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
         {panel==='leds' && !factory && slot.flag==='enabled' && <h3 className="custom-note">{profileLabel(n)} · Dynamic colors</h3>}
-        {slot.flag !== 'enabled' && empty}
+        {slot.flag !== 'enabled' && panel!=='leds' && empty}
+        {factory && panel==='sticks' && <p className="hint">On the receiver extension firmware both Default sticks use zero inner deadzone and full range (0–128).</p>}
         {factory && panel!=='buttons' && panel!=='profile'
-          ? (panel==='leds' ? null : <p className="hint">The controller only reports these settings for Profiles 1–3.</p>)
+          ? (panel==='leds' || panel==='sticks' ? null : <p className="hint">The controller only reports these settings for Profiles 1–3.</p>)
           : (slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
       </section>
     </>

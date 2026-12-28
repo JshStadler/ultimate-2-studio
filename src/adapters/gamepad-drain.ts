@@ -29,7 +29,8 @@ export class GamepadDrain implements InputDrain {
     // setInterval e não requestAnimationFrame: rAF para de vez com a aba em segundo plano
     this.timer ??= setInterval(() => {
       this.polls++
-      const input = readPad(pickPad(this.getGamepads()))
+      let input:LiveInput
+      try { input=readPad(pickPad(this.getGamepads())) } catch { input=IDLE }
       // o poll é a 16 ms, só avisa quando muda pra não redesenhar à toa
       if (JSON.stringify(input) === JSON.stringify(this.last)) return
       this.last = input

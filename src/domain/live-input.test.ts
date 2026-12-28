@@ -64,3 +64,10 @@ describe('pickPad', () => {
     expect(pickPad([])).toBeNull()
   })
 })
+
+it('follows the active standard pad when an idle or unsupported 8BitDo interface appears first',()=>{
+  const idle=pad({id:'2dc8'})
+  const active=pad({id:'Xbox 360 Controller',pressed:[0]})
+  expect(pickPad([idle,active])).toBe(active)
+  expect(pickPad([pad({id:'2dc8',mapping:''}),active])).toBe(active)
+})

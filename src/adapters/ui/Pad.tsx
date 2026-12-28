@@ -78,6 +78,7 @@ function Drawing({ input, held, onPress }: Live) {
         <g key={`${x},${y}`} {...(part && key(part, on(part)))}>
           <circle className="part" cx={x} cy={y} r={r} />
           {t && <text x={x} y={y} className={r > 12 ? 'face' : 'mini'}>{t}</text>}
+          {part === 'Home' && <circle className="home-glow" cx={x} cy={y} r={r+1} />}
           {part === 'Home' && <path className="ink" d={HEART_PATH} />}
         </g>
       ))}
@@ -142,7 +143,21 @@ export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live
 export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDrain, 'onInput'>; demo?: boolean; onJump?: (c: Callout) => void }) {
   const [input, setInput] = useState(IDLE)
   const [lastKey, setLastKey] = useState({text:'',count:0})
-  const showTest = !onJump
+  const showTest = !demo
+  const editing=!!onJump
+  const [inputHint,setInputHint]=useState('')
+  useEffect(()=>{
+    if(demo || !editing)return
+    function check(){
+      try {
+        const pads=Array.from(navigator.getGamepads?.() ?? []).filter(p=>p?.connected)
+        setInputHint(!pads.length ? 'Waiting for browser input. Focus this tab and press A.' :
+          !pads.some(p=>p?.mapping==='standard') ? 'No standard gamepad detected. Reconnect in XInput mode.' : '')
+      } catch {setInputHint('Browser gamepad input is blocked. Open Studio in a regular Chrome or Edge tab.')}
+    }
+    const timer=setInterval(check,1500)
+    return ()=>clearInterval(timer)
+  },[demo,editing])
   const [held, setHeld] = useState<Part | null>(null)
 
   useEffect(() => {
@@ -170,6 +185,8 @@ export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDr
 
   return <>
     <Pad onJump={onJump} input={input} held={held} onPress={demo ? setHeld : undefined} />
+    {inputHint && !lastKey.count && <small className="last-key">{inputHint}</small>}
+    {onJump && !demo && lastKey.count>0 && <small className="last-key">Last input · {lastKey.text} · {lastKey.count}</small>}
     {!onJump && <div className="padtest">
       <b>Live button test</b>
       {lastKey.count ? <span>Press {lastKey.count} &middot; <strong>{lastKey.text}</strong></span> : <span>Press a button to start</span>}

@@ -1,3 +1,4 @@
+import {buildRequest, CMD_READ, CFG_SIZE} from '../domain/packet'
 import type {ReportChannel} from './ports'
 import {KEYCODES} from '../domain/record'
 
@@ -14,7 +15,7 @@ export function assignment(raw: number, index: number) {
 
 // The optional firmware extension accepts one physical button per request.
 // Every write returns the old state. A new read verifies the active mapping.
-export async function defaultButtons(channel:ReportChannel, change?: ExtraChange) {
+export async function defaultButtons(channel:ReportChannel, change?: ExtraChange, unified=false) {
   const exchange = async (write?:ExtraChange) => {
     const report = new Uint8Array(64)
     report.set([129,119,55,85,0,1])
@@ -27,8 +28,19 @@ export async function defaultButtons(channel:ReportChannel, change?: ExtraChange
       view.setUint16(6,mask,true)
       view.setUint32(8,before[id] as number,true)
     }
+    // An older firmware treats this as an ordinary 20-byte header read.
+    const frame=unified ? buildRequest(CMD_READ,{sub:0x5537,total:CFG_SIZE,data:report.slice(4,24)}) : report
     return new Promise<number[]>((resolve,reject)=>{
       const off=channel.onReport(r=>{
+        if(unified) {
+          if(r.length!==64 || r[0]!==2 || r[1]!==4 || r[4]!==2 || r[5]!==0 || r[6]!==20) return
+          const v=new DataView(r.buffer,r.byteOffset,r.byteLength)
+          if(v.getUint32(18,true)!==0x33443255)return
+          clearTimeout(timer)
+          off()
+          resolve(extraNames.map((_,i)=>v.getUint32(22+i*4,true)))
+          return
+        }
         if(r.length!==64 || r[0]!==2 || r[1]!==55 || r[2]!==85 || r[3]!==20 || r[4]!==0) return
         const view=new DataView(r.buffer,r.byteOffset,r.byteLength)
         clearTimeout(timer)
@@ -37,9 +49,9 @@ export async function defaultButtons(channel:ReportChannel, change?: ExtraChange
       })
       const timer=setTimeout(()=>{
         off()
-        reject(new Error('No reply from the Default extension. Check firmware and wired XInput.'))
+        reject(new Error('No reply from the Default extension. Check the controller firmware and XInput mode.'))
       },900)
-      channel.send(report).catch(e=>{clearTimeout(timer);off();reject(e)})
+      channel.send(frame).catch(e=>{clearTimeout(timer);off();reject(e)})
     })
   }
   const current=await exchange()

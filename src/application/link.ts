@@ -69,6 +69,7 @@ export class ControllerLink {
 
   async info(): Promise<ControllerInfo | null> {
     const r = await this.exchange(CMD_INFO, { withCrc: false })
+      ?? await this.exchange(CMD_INFO, { withCrc: false })
     if (!r || r.length < 24) return null
     const info = parseInfo(r)
     if (info.devicePid !== 0x6013) return info
@@ -89,8 +90,9 @@ export class ControllerLink {
   }
 
   async getTheme(): Promise<number | null> {
-    const r = await this.call(CMD_GET_THEME)
-    return r?.length ? (r.data[0] as number) : null
+    const r = await this.call(CMD_GET_THEME) ?? await this.call(CMD_GET_THEME)
+    const value=r?.length ? (r.data[0] as number) : null
+    return value===6 ? 5 : value
   }
 
   async setTheme(theme: number): Promise<void> {
@@ -98,7 +100,8 @@ export class ControllerLink {
   }
 
   async profileHeader() {
-    const reply = await this.call(CMD_READ, {total:CFG_SIZE, offset:0, length:20})
+    const request={total:CFG_SIZE, offset:0, length:20}
+    const reply = await this.call(CMD_READ,request) ?? await this.call(CMD_READ,request)
     if (!reply || reply.data.length !== 20 || reply.data[16] !== 3 || reply.data[17] || reply.data[19] || (reply.data[18] as number)>3) return null
     return reply.data
   }

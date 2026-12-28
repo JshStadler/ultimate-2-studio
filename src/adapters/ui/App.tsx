@@ -1,5 +1,5 @@
 // Driving adapter: a tela só chama os casos de uso da ConfigSession e guarda edição no reducer.
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
@@ -76,10 +76,12 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
   )
 }
 
-export function App({ wiring }: { wiring: Wiring }) {
+export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boolean }) {
   const [s, dispatch] = useReducer(reducer, initial)
   const [session, setSession] = useState<ConfigSession | null>(null)
   const [extras,setExtras]=useState<number[] | null>(null)
+  const [auto,setAuto]=useState(autoApply)
+  const [preview,setPreview]=useState(false)
   const [reading, setReading] = useState(0)
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
@@ -122,6 +124,7 @@ export function App({ wiring }: { wiring: Wiring }) {
       throw new Error('This version supports Ultimate 2 Wireless v1.10 in XInput mode with USB or receiver v1.06.')
     }
     setExtras(null)
+    setPreview(false)
     setPanel('buttons')
     setSession(opened.session)
     dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Settings loaded.' })
@@ -148,14 +151,13 @@ export function App({ wiring }: { wiring: Wiring }) {
   const pending = draft()
   const changed = new Set(pending && 'plan' in pending ? pending.plan.changed : [])
 
-  const confirm = () => run('Writing and verifying settings…', async () => {
+  const confirm = (plan:Plan=s.plan as Plan) => run('Writing and verifying settings…', async () => {
     const sess = session as ConfigSession
     if (!s.demo) {
       const current = await sess.readConfig()
       if (!snap || !supports(current) || current.info.receiver?.edition !== snap.info.receiver?.edition || !current.record.equals(snap.record) || current.theme !== snap.theme || current.info.devicePid !== snap.info.devicePid)
         throw new Error('Controller settings changed. Reload before saving.')
     }
-    const plan = s.plan as Plan
     const out = await sess.applyChanges(sess.confirm(plan))
     if (plan.theme !== null && plan.theme !== out.theme) throw new Error('Could not verify the new LED theme. Reload the controller settings.')
     dispatch({ type: 'written', ...out })
@@ -194,6 +196,17 @@ export function App({ wiring }: { wiring: Wiring }) {
   const unsaved = !!show
   // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
   const review = s.phase === 'review'
+  const readyToSave=auto && s.phase==='ready' && s.status?.tone!=='error' && !!pending && 'plan' in pending && pending.count>0
+  const saveLatest=useEffectEvent(()=>{
+    if(readyToSave && pending && 'plan' in pending) void confirm(pending.plan)
+  })
+  useEffect(()=>{
+    if(!readyToSave)return
+    const timer=setTimeout(()=>saveLatest(),400)
+    return ()=>clearTimeout(timer)
+  },[readyToSave,s.doc,s.theme])
+  const brightness=doc?.lights?.brightness ?? 0
+  const pulsing=!!(preview && panel==='leds' && brightness && doc?.lights?.warning)
 
   // staged só existe na tela, recarregar ou fechar a aba perde tudo
   useEffect(() => {
@@ -204,7 +217,8 @@ export function App({ wiring }: { wiring: Wiring }) {
   }, [unsaved])
 
   return (
-    <div className="app">
+    <div className="app" data-pulse={pulsing?(brightness<8?'up':'down'):undefined}
+      style={{'--home':brightness?0.23+0.77*Math.sqrt(brightness/100):0} as React.CSSProperties}>
       <a className="skip" href="#conteudo" inert={review}>Skip to content</a>
       <header className="topbar" inert={review || busy}>
         <div className="brand">
@@ -215,11 +229,12 @@ export function App({ wiring }: { wiring: Wiring }) {
         {snap && (
           <div className="profiles" role="group" aria-label="Profiles">
             {PROFILES.map((i) => (
-              <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
+              <button key={i} type="button" aria-pressed={panel!=='leds' && i === s.profile} onClick={() => {if(panel==='leds')setPanel('buttons'); dispatch({ type: 'profile', index: i })}}>
                 {i === 3 ? 'Default' : profileLabel(i)}
                 {i === doc.cur_slot && <span className="dot" aria-hidden="true" title="Active on controller" />}
               </button>
             ))}
+            <button type="button" className="lighting-tab" aria-pressed={panel==='leds'} onClick={()=>setPanel('leds')}>LEDs</button>
           </div>
         )}
         <button type="button" className="guide-link" onClick={()=>{
@@ -253,21 +268,25 @@ export function App({ wiring }: { wiring: Wiring }) {
               </p>
             </section>
             <div className="editing">
-            {s.profile===3 ? (
+            <div className="edit-options">
+              <label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)} /> Auto-apply</label>
+              <small>{auto?'After 0.4 seconds':'Review before saving'}</small>
+            </div>
+            {panel==='leds' ? <div className="edithead"><h2>Lighting</h2><p>Home, profile lights and the ring effect apply to all profiles.</p></div> : s.profile===3 ? (
               <div className="edithead"><h2>Default</h2>
                 <p>Choose a custom profile to tune sticks or triggers. Home and profile lights are shared.</p>
               </div>
-            ) : <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>}
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} extras={extras} accessExtras={accessExtras} />
+            ) : <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>}
+            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} auto={auto} preview={preview} setPreview={setPreview} extras={extras} accessExtras={accessExtras} />
             </div>
           </div>
         )}
         <Guide />
-        <Mods lights={doc?.lights} />
+        <Mods />
       </main>
 
       <footer className="statusbar" inert={review}>
-        {show && (
+        {show && (!auto || 'problem' in pending || s.status?.tone==='error') && (
           <section className="actionbar" aria-label="Pending changes" data-problem={'problem' in pending || undefined}>
             <p aria-live="polite">
               {'problem' in pending ? pending.problem : `${pending.count} ${pending.count === 1 ? 'change' : 'changes'}`}
@@ -283,7 +302,7 @@ export function App({ wiring }: { wiring: Wiring }) {
           </section>
         )}
         <div className="statusrow">
-          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{!snap && s.status?.tone === 'error' ? 'Connection failed' : s.status?.text}</p>
+          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{!snap && s.status?.tone === 'error' ? 'Connection failed' : readyToSave?'Applying changes soon…':s.status?.text}</p>
           {snap && (
             <div className="session">
               <button type="button" disabled={busy} onClick={backup} title="Download the original 1,592-byte profile record">{ICONS.download}Backup</button>
@@ -296,7 +315,7 @@ export function App({ wiring }: { wiring: Wiring }) {
       </footer>
 
       {s.phase === 'review' && (
-        <Review plan={s.plan as Plan} doc={doc} theme={(snap as Snapshot).theme} onConfirm={confirm} onCancel={() => dispatch({ type: 'cancel' })} />
+        <Review plan={s.plan as Plan} doc={doc} theme={(snap as Snapshot).theme} onConfirm={()=>confirm()} onCancel={() => dispatch({ type: 'cancel' })} />
       )}
     </div>
   )

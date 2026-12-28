@@ -67,10 +67,10 @@ export function reducer(s: State, a: Action): State {
       // cópia nova a cada edição: o reducer continua puro (StrictMode roda duas vezes)
       const doc = structuredClone(s.doc)
       a.fn(doc)
-      return { ...s, doc }
+      return { ...s, doc, status:null }
     }
     case 'theme':
-      return { ...s, theme: a.theme }
+      return { ...s, theme: a.theme, status:null }
     case 'discard':
       return s.snap ? { ...s, doc: s.snap.record.toDoc(), theme: s.snap.theme, status: { tone: 'info', text: 'Edits discarded.' } } : s
     case 'review':

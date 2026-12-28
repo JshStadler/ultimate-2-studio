@@ -22,7 +22,7 @@ function setup(over: Partial<Wiring> = {}, t = new DemoTransport()) {
     ...over,
   }
   const user = userEvent.setup()
-  render(<App wiring={wiring} />)
+  render(<App wiring={wiring} autoApply={false} />)
   return { t, user }
 }
 
@@ -168,18 +168,18 @@ describe('categorias e desenho', () => {
     const { user } = await demo()
     expect(tile('Buttons')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('region', { name: 'Buttons' })).toBeInTheDocument()
-    for (const name of ['Sticks', 'Triggers', 'LEDs', 'Profile']) {
+    for (const name of ['Sticks', 'Triggers', 'Profile', 'LEDs']) {
       await user.click(tile(name))
       expect(tile(name)).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('region', { name })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name:name==='LEDs'?'Shared lighting':name })).toBeInTheDocument()
     }
-    expect(tile('Buttons')).toHaveAttribute('aria-pressed', 'false')
+    expect(tile('LEDs')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('só mostra categoria q a versão web edita (sem giroscópio nem macro)', async () => {
     await demo()
     const names = within(screen.getByRole('group', { name: 'Categories' })).getAllByRole('button').map((b) => b.textContent)
-    expect(names).toEqual(['Buttons', 'Sticks', 'Triggers', 'LEDs', 'Profile'])
+    expect(names).toEqual(['Buttons', 'Sticks', 'Triggers', 'Profile'])
   })
 
   it.each([
@@ -242,7 +242,7 @@ describe('remapear e gravar', () => {
     await user.click(tile('LEDs'))
     await user.click(screen.getByLabelText('Off'))
     expect(bar()).toHaveTextContent('3 changes')
-    await user.click(tile('Buttons'))
+    await user.click(tile('Profile 1'))
     await user.selectOptions(screen.getByLabelText('A'), 'A')
     await user.selectOptions(screen.getByLabelText('B'), 'B')
     await user.click(tile('LEDs'))
@@ -558,22 +558,6 @@ describe('acabamento da interface', () => {
     expect(name).toHaveAttribute('spellcheck', 'false')
     expect(name).toHaveAttribute('name', 'profile-name')
   })
-})
-
-it('exports a silent 20% warning by default and previews the selected threshold', async () => {
-  const {user,t}=setup()
-  await user.click(screen.getByText(/Firmware builder options/))
-  const download=screen.getByRole('link',{name:/Export build settings/})
-  const settings=()=>JSON.parse(decodeURIComponent(download.getAttribute('href')?.split(',')[1] ?? ''))
-  expect(settings()).toEqual({format:'u2w-1.10-v1',lowBatteryPercent:20,bluetoothProfiles:false})
-  const range=screen.getByRole('slider',{name:/Warn at/})
-  fireEvent.change(range,{target:{value:'15'}})
-
-  expect(settings().lowBatteryPercent).toBe(15)
-  expect(screen.getByText('Steady')).toBeInTheDocument()
-  await user.click(screen.getByRole('checkbox'))
-  expect(settings().bluetoothProfiles).toBe(true)
-  expect(t.log).toHaveLength(0)
 })
 
 it('declines a dongle session without writing', async () => {

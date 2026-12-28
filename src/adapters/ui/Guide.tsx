@@ -23,10 +23,10 @@ const topics = [
   ]],
   ['Profiles and extra buttons', 'Device slots select where you connect. Profiles select what buttons do. Studio tabs only change what you view or edit.', [
     ['Tap Profile', 'Cycle through enabled profiles and Default. When a profile light times out, its mapping stays active. Default has no profile light.'],
-    ['Default', 'With the Default extension, connect directly via USB, activate Default and choose Read Default shortcuts. Apply one change at a time, then power off normally. The receiver shows a factory reference.'],
+    ['Default', 'With the current extension, use USB or 2.4 GHz XInput, activate Default and choose Read Default shortcuts. Apply one change at a time, then power off normally. The four extra buttons can be read on either connection.'],
     ['Per profile', 'Mappings, stick deadzones and ranges, trigger ranges, inversion, swaps, rumble and stick lighting colors are stored separately for each custom profile.'],
     ['Shared settings', 'Home brightness, battery warning, profile light timeout and the stick ring effect are shared across profiles.'],
-    ['Profiles 1–3', 'Edit over XInput, then review and save. Bluetooth starts on Default and loads a copy of your PC profiles without macros. Reconnect Bluetooth after saving.'],
+    ['Profiles 1–3', 'Edit over XInput. Changes automatically apply after 0.4 seconds. Bluetooth starts on Default and loads a copy of your PC profiles without macros. Reconnect Bluetooth after saving.'],
     ['Extra + action + Square', 'Hold PL, PR, L4 or R4 and the button to copy, then press Square. For example, hold PR and A and press Square.'],
     ['Extra + Square', 'Hold the extra button and tap Square to clear its assignment.'],
   ]],
