@@ -205,7 +205,23 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
   const unsaved = !!show
   // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
   const review = s.phase === 'review'
-  const readyToSave=auto && s.phase==='ready' && s.status?.tone!=='error' && !!pending && 'plan' in pending && pending.count>0
+  // A paused drag is still an edit. Release may occur outside the slider.
+  const [sliders, setSliders] = useState<number[]>([])
+  const dragging = sliders.length > 0
+  useEffect(() => {
+    if (!dragging) return
+    const release = (e: PointerEvent) => setSliders(ids => ids.filter(id => id !== e.pointerId))
+    const clear = () => setSliders([])
+    window.addEventListener('pointerup', release, true)
+    window.addEventListener('pointercancel', release, true)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('pointerup', release, true)
+      window.removeEventListener('pointercancel', release, true)
+      window.removeEventListener('blur', clear)
+    }
+  }, [dragging])
+  const readyToSave=auto && !dragging && s.phase==='ready' && s.status?.tone!=='error' && !!pending && 'plan' in pending && pending.count>0
   const saveLatest=useEffectEvent(()=>{
     if(readyToSave && pending && 'plan' in pending) void confirm(pending.plan)
   })
@@ -266,7 +282,12 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
         {!snap ? (
           <><Landing wiring={wiring} busy={busy} onConnect={connect} /></>
         ) : (
-          <div className="workspace">
+          <div className="workspace" onPointerDownCapture={e => {
+            if (e.target instanceof HTMLInputElement && e.target.type === 'range' && e.button === 0) {
+              const id = e.pointerId
+              setSliders(ids => [...ids, id])
+            }
+          }}>
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
               {!s.demo && session && <Battery onReading={setBattery} threshold={doc.lights?.warning ?? 20} key={reading} session={session} snap={snap} idle={s.phase==='ready'} />}
