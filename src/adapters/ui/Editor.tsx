@@ -1,5 +1,6 @@
 // Edição staged do perfil escolhido, um painel por categoria: nada aqui fala com o controle, só despacha pro reducer.
-import { useState } from 'react'
+import { ringLevel, scaleRings } from '../../domain/ring-brightness'
+import { useRef, useState } from 'react'
 import type { CSSProperties, Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
@@ -13,7 +14,7 @@ import { ICONS } from './icons'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
 
-export const PANELS: [PanelKey, string][] = [['buttons', 'Buttons'], ['sticks', 'Sticks'], ['triggers', 'Triggers'], ['leds', 'LEDs'], ['profile', 'Profile']]
+export const PANELS: [PanelKey, string][] = [['buttons', 'Buttons'], ['sticks', 'Sticks'], ['triggers', 'Triggers'], ['leds', 'Tuning'], ['profile', 'Profile']]
 export const THEME_LABEL: Readonly<Record<number, string>> = { 2: 'Dynamic', 3: 'Wheel', 4: 'Custom', 5: 'Off' }
 export const themeLabel = (t: number | null) => THEME_LABEL[t ?? -1] ?? 'unknown'
 export const firmware = ({ info }: Snapshot) => `${(info.firmware / 100).toFixed(2)}${info.beta ? ` beta ${info.beta}` : ''}`
@@ -299,10 +300,32 @@ function RingEffect({theme,onTheme}: {theme:number|null; onTheme:(t:number)=>voi
 
 function RingColors({doc,start,theme,changed,dispatch}:{doc:ConfigDoc;start:number;theme:number|null;changed:ReadonlySet<string>;dispatch:Dispatch<Action>}) {
   const [pick,setPick]=useState(start)
+  // Rescale from the first palette to prevent rounding losses on repeated drags.
+  const sources=useRef(new Map<string,{base:string[];last:string}>())
   const enabled=doc.slots.flatMap((s,i)=>s.flag==='enabled'?[i]:[])
   const i=enabled.includes(pick)?pick:enabled[0]
   if(i===undefined)return <p className="hint">Create a custom profile to edit RGB colors.</p>
   const n=profileIndex(i)
+  const effect=theme===4?'led_single':theme===3?'led_hotwheel':'led_dynamic'
+  const slot=doc.slots[n]
+  const enabledColors=slot[effect].flag==='enabled'
+  const colors=effect==='led_single'?slot.led_single.colors:[slot[effect].color,slot[effect].bg_color]
+  const pct=ringLevel(colors)
+  const update=(fn:(s:Slot)=>void)=>dispatch({type:'edit',fn:d=>fn(d.slots[n])})
+  const adjust=(level:number)=>{
+    const key=n+'-'+effect
+    const cached=sources.current.get(key)
+    const base=cached?.last===colors.join() ? cached.base : colors
+    const next=scaleRings(base,level)
+    sources.current.set(key,{base,last:next.join()})
+    update(s=>{
+      if(effect==='led_single')s.led_single.colors=next.slice()
+      else {
+        s[effect].color=next[0] as string
+        s[effect].bg_color=next[1] as string
+      }
+    })
+  }
   return <>
     <fieldset className="card runtime">
       <legend>RGB colors</legend>
@@ -310,10 +333,20 @@ function RingColors({doc,start,theme,changed,dispatch}:{doc:ConfigDoc;start:numb
         {enabled.map(j=><option key={j} value={j}>{profileLabel(profileIndex(j))}</option>)}
       </select></label>
       {doc.cur_slot!==n && <p className="hint">Activate {profileLabel(n)} on the controller to see these colors.</p>}
-      {theme===5 && <p className="hint">Rings are off. Choose an effect above to turn them on.</p>}
+      {theme===5 && <p className="hint">Rings are off. You can still edit the Dynamic palette.</p>}
+      <Switch label="Use profile colors" checked={enabledColors}
+        onChange={on=>update(s=>{s[effect].flag=on?'enabled':'disabled'})}/>
+      {enabledColors ? <>
+        <div className="light-slider">
+          <label htmlFor="ring-level">Ring brightness<strong aria-hidden="true">{pct}%</strong></label>
+          <input id="ring-level" type="range" min={1} max={100} value={pct||1} disabled={!pct} aria-valuetext={pct+'%'}
+            onChange={e=>adjust(+e.target.value)} style={{'--p':pct+'%'} as CSSProperties}/>
+        </div>
+        <p className="hint">{pct?'Scales all RGB values for this effect. Turn off Use profile colors to try the built-in Menu + D-pad controls.':'Choose a non-black color to adjust brightness.'}</p>
+      </> : <p className="hint">Using built-in colors. Your saved colors are kept. Wait for the profile light to time out, then use Menu + ↑ or ↓ for brightness or Wheel speed.</p>}
     </fieldset>
-    <Leds slot={doc.slots[n]} theme={theme} dirty={path=>changed.has(`slots/${n}/${path}`)}
-      edit={fn=>dispatch({type:'edit',fn:d=>fn(d.slots[n])})}/>
+    {enabledColors && <Leds slot={doc.slots[n]} theme={theme} dirty={path=>changed.has(`slots/${n}/${path}`)}
+      edit={update}/> }
   </>
 }
 

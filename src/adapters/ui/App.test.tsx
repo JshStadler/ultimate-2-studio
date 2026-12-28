@@ -168,12 +168,12 @@ describe('categorias e desenho', () => {
     const { user } = await demo()
     expect(tile('Buttons')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('region', { name: 'Buttons' })).toBeInTheDocument()
-    for (const name of ['Sticks', 'Triggers', 'Profile', 'LEDs']) {
+    for (const name of ['Sticks', 'Triggers', 'Profile', 'Tuning']) {
       await user.click(tile(name))
       expect(tile(name)).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('region', { name:name==='LEDs'?'Shared lighting':name })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name:name==='Tuning'?'Shared lighting':name })).toBeInTheDocument()
     }
-    expect(tile('LEDs')).toHaveAttribute('aria-pressed', 'true')
+    expect(tile('Tuning')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('só mostra categoria q a versão web edita (sem giroscópio nem macro)', async () => {
@@ -188,7 +188,7 @@ describe('categorias e desenho', () => {
     ['Right stick', 'Sticks', 'RS dead zone'], ['LT', 'Triggers', 'LT start'], ['RT', 'Triggers', 'RT start'],
   ])('legenda %s leva pro campo certo', async (callout, panel, field) => {
     const { user } = await demo()
-    await user.click(tile('LEDs'))
+    await user.click(tile('Tuning'))
     await user.click(screen.getByRole('button', { name: callout }))
     expect(tile(panel)).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText(field)).toHaveFocus()
@@ -239,13 +239,13 @@ describe('remapear e gravar', () => {
     expect(screen.getByLabelText('A').closest('.remap')).toHaveAttribute('data-changed')
     expect(screen.getByLabelText('B').closest('.remap')).not.toHaveAttribute('data-changed')
     await user.selectOptions(screen.getByLabelText('B'), 'A')
-    await user.click(tile('LEDs'))
+    await user.click(tile('Tuning'))
     await user.click(screen.getByLabelText('Off'))
     expect(bar()).toHaveTextContent('3 changes')
     await user.click(tile('Profile 1'))
     await user.selectOptions(screen.getByLabelText('A'), 'A')
     await user.selectOptions(screen.getByLabelText('B'), 'B')
-    await user.click(tile('LEDs'))
+    await user.click(tile('Tuning'))
     await user.click(screen.getByLabelText('Dynamic'))
     expect(bar()).toBeNull()
   })
@@ -344,7 +344,7 @@ describe('analógicos, gatilhos e LED', () => {
 
   it('tema e cor dynamic entram na revisão e são aplicados', async () => {
     const { t, user } = await demo()
-    await user.click(tile('LEDs'))
+    await user.click(tile('Tuning'))
     expect(screen.getByLabelText('Dynamic')).toBeChecked()
     await user.click(screen.getByLabelText('Off'))
     // input type=color não aceita digitação no jsdom, vai pelo evento
@@ -631,7 +631,7 @@ it('follows hardware, preserves a draft, highlights nondefaults and saves global
   await screen.findByText('Editing Profile 2',{}, {timeout:2400})
   await user.click(tile('Profile 1'))
   expect(screen.getByLabelText('A')).toHaveValue('B')
-  await user.click(tile('LEDs'))
+  await user.click(tile('Tuning'))
   fireEvent.change(screen.getByLabelText(/Home brightness/),{target:{value:'3'}})
   await user.selectOptions(screen.getByLabelText(/Profile light timeout/),'4')
   fireEvent.change(screen.getByLabelText(/Battery warning/),{target:{value:'25'}})
@@ -646,7 +646,7 @@ it('saves the full brightness and battery ranges and warns before switching Home
   const t=new DemoTransport()
   t.cfg.set([0xa2,7,20],505)
   const {user}=await demo(t)
-  await user.click(tile('LEDs'))
+  await user.click(tile('Tuning'))
   for(const [b,w] of [[0,99],[100,0]] as const) {
     fireEvent.change(screen.getByRole('slider',{name:'Home brightness'}),{target:{value:String(b)}})
     fireEvent.change(screen.getByRole('slider',{name:'Battery warning'}),{target:{value:String(w)}})
@@ -715,7 +715,7 @@ it('edits Default only after confirmation and keeps global lighting available',a
   expect(document.querySelector('#map-P1')).toHaveValue('A')
   expect(wrote(t)).toBe(false)
   ask.mockRestore()
-  await user.click(tile('LEDs'))
+  await user.click(tile('Tuning'))
   expect(screen.getByRole('slider',{name:'Home brightness'})).toBeVisible()
   expect(screen.getByText('Ring effect · all profiles')).toBeVisible()
 })

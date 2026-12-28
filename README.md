@@ -23,11 +23,11 @@ Testing includes a read-only local transport connected to a real 1.06 receiver a
 
 ## Controller lights
 
-With the compatible runtime firmware, connect in XInput mode and open **LEDs → Controller lights**. Set Home brightness (0–100% PWM duty), indicator timeout (1–7 seconds, always on, or off), and battery warning (1–99% or off). At 0% brightness the Home ring stays dark, including the low-battery warning. Reconnect by USB to raise brightness. Previous runtime firmware retains its 1–15% brightness and 0–50% warning limits. All three apply across profiles. These options use bytes 505–507 in the 1,592-byte profile record, only when the extension marker and values are recognized. Earlier builds require a one-time firmware update. Other software may reset these bytes. Bluetooth reads a fresh copy on reconnect.
+With the compatible runtime firmware, connect in XInput mode and open **Tuning → Controller lights**. Set Home brightness (0–100% PWM duty), indicator timeout (1–7 seconds, always on, or off), and battery warning (1–99% or off). At 0% brightness the Home ring stays dark, including the low-battery warning. Reconnect by USB to raise brightness. Previous runtime firmware retains its 1–15% brightness and 0–50% warning limits. All three apply across profiles. These options use bytes 505–507 in the 1,592-byte profile record, only when the extension marker and values are recognized. Earlier builds require a one-time firmware update. Other software may reset these bytes. Bluetooth reads a fresh copy on reconnect.
 
 ## Battery saver and sleep
 
-With power firmware, open **LEDs**. The battery warning level also controls the two independent saver switches, even if Home brightness is zero. The controller temporarily mutes rumble and turns off the RGB stick rings on battery at or below the threshold. Saved colors and rumble strengths are preserved. Above the threshold, on USB or on the dock, outputs return to normal. A zero threshold disables saving. The on-screen Home preview also works on USB.
+With power firmware, open **Tuning**. The battery warning level also controls the two independent saver switches, even if Home brightness is zero. The controller temporarily mutes rumble and turns off the RGB stick rings on battery at or below the threshold. Saved colors and rumble strengths are preserved. Above the threshold, on USB or on the dock, outputs return to normal. A zero threshold disables saving. The on-screen Home preview also works on USB.
 
 The separate stick activity switch counts steady deflection beyond 12.5% of travel on any axis while connected over Bluetooth or 2.4 GHz. Stock sleep detection still runs. Avoid resting the controller face down with a stick pushed over. All three switches start on, apply across profiles and can be disabled independently. Reconnect Bluetooth after edits.
 
@@ -35,7 +35,9 @@ The separate stick activity switch counts steady deflection beyond 12.5% of trav
 
 The diagram and Home brightness sample pulse when the reported battery percentage reaches the warning level, including on USB. The controller pulses on battery power only. Turning brightness or warning down to zero disables the preview. Demo uses 18% for the preview.
 
-Choose LEDs to set the global ring effect. Select a saved profile to tune its Dynamic or Wheel colors, Wheel speed or 24 Custom colors. Activate that profile on the controller to see the result. Default uses the built-in palette.
+Choose Tuning to set the global ring effect. Select a saved profile to tune its Dynamic or Wheel colors, Wheel speed or 24 Custom colors. Activate that profile on the controller to see the result. Default uses the built-in palette. Ring brightness scales the peak RGB channel of the selected profile and effect. 4% gives a peak of 10 on a 0–255 scale. Very low settings can round faint colors to black. Back up first for an exact copy of the original colors. Switch off **Use profile colors** to keep the saved colors and let the controller use its built-in effect instead. For Menu + D-pad adjustments wait for the profile indicator to time out. This fallback needs a physical check on the selected effect.
+
+In custom receiver Elite mode (Home + B), Windows may show a placeholder 10%. Use Home + X for a reading over the actual 8BitDo status interface.
 
 ## Build and test
 

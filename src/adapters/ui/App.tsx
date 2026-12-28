@@ -243,7 +243,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
                 {i === doc.cur_slot && <span className="dot" aria-hidden="true" title="Active on controller" />}
               </button>
             ))}
-            <button type="button" className="lighting-tab" aria-pressed={panel==='leds'} onClick={()=>setPanel('leds')}>LEDs</button>
+            <button type="button" className="lighting-tab" aria-pressed={panel==='leds'} onClick={()=>setPanel('leds')}>Tuning</button>
           </div>
         )}
         <button type="button" className="guide-link" onClick={()=>{
@@ -281,7 +281,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
               <label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)} /> Auto-apply</label>
               <small>{auto?'After 0.4 seconds':'Review before saving'}</small>
             </div>
-            {panel==='leds' ? <div className="edithead"><h2>{doc.power?"Lighting and power":"Lighting"}</h2><p>These settings apply to all profiles.</p></div> : s.profile===3 ? (
+            {panel==='leds' ? <div className="edithead"><h2>Tuning</h2><p>Home and the ring effect are shared. Ring brightness and colors are saved per profile and effect.</p></div> : s.profile===3 ? (
               <div className="edithead"><h2>Default</h2>
                 <p>{doc.defaults?'Buttons and stick deadzones are saved separately from Profiles 1–3.':'Home and profile lights are shared across profiles.'}</p>
               </div>
