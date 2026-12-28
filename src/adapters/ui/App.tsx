@@ -1,0 +1,258 @@
+// Driving adapter: a tela só chama os casos de uso da ConfigSession e guarda edição no reducer.
+import { useEffect, useReducer, useState } from 'react'
+import { NoAnswerError } from '../../application/link'
+import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
+import type { ConfigDoc } from '../../domain/types'
+import { profileLabel } from '../../domain/values'
+import type { ProfileIndex } from '../../domain/values'
+import { Editor, activeProfile, firmware } from './Editor'
+import { ICONS } from './icons'
+import { LivePad } from './Pad'
+import type { Callout, PanelKey } from './pad-geometry'
+import { Review } from './Review'
+import { initial, reducer } from './state'
+import type { Wiring } from './wiring'
+import './styles.css'
+import { Mods } from './Mods'
+
+const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
+const PROFILES: ProfileIndex[] = [0, 1, 2]
+
+function message(e: unknown): string {
+  if (e instanceof NoAnswerError) {
+    return 'No response. Move a stick or press a button and try again. Reconnect if needed.'
+  }
+  return (e as Error).message
+}
+
+// mesmo --bg do styles.css, pra barra do navegador no celular acompanhar a página
+const THEME_COLOR = { light: '#f5f4f8', dark: '#141416' }
+
+// sem escolha a página segue o prefers-color-scheme; o botão fixa o oposto do q tá na tela
+function flipTheme() {
+  const root = document.documentElement
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  const next = dark ? 'light' : 'dark'
+  root.dataset.theme = next
+  // tema fixo: as duas metas (uma por media) passam a ter a mesma cor
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[next]))
+}
+
+function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; onConnect: (demo: boolean) => void }) {
+  const { supported } = wiring
+  return (
+    <section className="hero">
+      <div className="hero-art" translate="no"><LivePad source={wiring} /></div>
+      <div className="hero-copy">
+        <p className="eyebrow"><span translate="no">WebHID</span> · USB · No installation</p>
+        <h1><span translate="no">8BitDo Ultimate 2</span> Studio</h1>
+        <p className="lead">
+          Remap buttons, tune sticks and triggers, and adjust the RGB rings. Connect your Ultimate 2 Wireless directly by USB in XInput mode. Close Ultimate Software first.
+        </p>
+        {!supported && (
+          <p role="alert" id="no-webhid" className="warn">
+            {ICONS.alert}
+            <span>Use desktop Chrome or Edge for WebHID. You can still explore the demo.</span>
+          </p>
+        )}
+        <div className="cta">
+          <button type="button" className="primary big" disabled={busy || !supported} aria-describedby={supported ? undefined : 'no-webhid'}
+            onClick={() => onConnect(false)}>
+            {ICONS.link}Connect controller
+          </button>
+          <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}Try demo</button>
+        </div>
+        <details className="udev">
+          <summary>Linux USB permissions</summary>
+          <p>Chrome needs permission to access the controller. The upstream project uses this rule.</p>
+          <pre translate="no"><code>{UDEV}</code></pre>
+          <p>Save it in <code translate="no">/etc/udev/rules.d/70-8bitdo-u2.rules</code>, run <code translate="no">sudo udevadm control --reload</code> and reconnect the controller.</p>
+        </details>
+      </div>
+    </section>
+  )
+}
+
+export function App({ wiring }: { wiring: Wiring }) {
+  const [s, dispatch] = useReducer(reducer, initial)
+  const [session, setSession] = useState<ConfigSession | null>(null)
+  const [panel, setPanel] = useState<PanelKey>('buttons')
+  const [jump, setJump] = useState<{ field: string } | null>(null)
+  const busy = s.phase === 'busy'
+  const snap = s.snap
+
+  // foco depois do painel montar; perfil vazio não tem o campo
+  useEffect(() => {
+    if (jump) document.getElementById(jump.field)?.focus()
+  }, [jump])
+
+  async function run(text: string, job: () => Promise<void>) {
+    dispatch({ type: 'busy', text })
+    try {
+      await job()
+    } catch (e) {
+      dispatch({ type: 'failed', text: message(e) })
+    }
+  }
+
+  const connect = (demo: boolean) => run('Reading controller settings…', async () => {
+    const opened = demo ? wiring.openDemo() : await wiring.openReal()
+    if (!opened) return dispatch({ type: 'failed', text: 'No controller selected. Clique em Connect controller de novo e escolha o 8BitDo na lista.' })
+    const read = await opened.session.connect()
+    if (!opened.demo && (read.info.devicePid !== 0x6012 || read.info.firmware !== 110 || read.record.toDoc().gamepad_mode !== 3)) {
+      await opened.session.disconnect()
+      throw new Error('This version supports Ultimate 2 Wireless v1.10 in Windows mode. Use USB and check the controller firmware.')
+    }
+    setSession(opened.session)
+    dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Settings loaded.' })
+  })
+
+  const reread = () => run('Reading settings again…', async () => {
+    const read = await (session as ConfigSession).readConfig()
+    dispatch({ type: 'loaded', snap: read, demo: s.demo, text: 'Settings reloaded. Local edits discarded.' })
+  })
+
+  // o plano é puro (só compara registro), dá pra montar a cada render e contar o q tá staged
+  function draft(): { plan: Plan; count: number } | { problem: string } | null {
+    if (!snap || !session) return null
+    try {
+      const plan = session.planChanges(snap.record, s.doc as ConfigDoc, snap.theme, s.theme)
+      return { plan, count: plan.changed.length + (plan.theme === null ? 0 : 1) }
+    } catch (e) {
+      return { problem: message(e) }
+    }
+  }
+  const pending = draft()
+  const changed = new Set(pending && 'plan' in pending ? pending.plan.changed : [])
+
+  const confirm = () => run('Writing and verifying settings…', async () => {
+    const sess = session as ConfigSession
+    if (!s.demo) {
+      const current = await sess.readConfig()
+      if (!snap || !current.record.equals(snap.record) || current.theme !== snap.theme || current.info.devicePid !== snap.info.devicePid)
+        throw new Error('Controller settings changed. Reload before saving.')
+    }
+    const plan = s.plan as Plan
+    const out = await sess.applyChanges(sess.confirm(plan))
+    if (plan.theme !== null && plan.theme !== out.theme) throw new Error('Could not verify the new LED theme. Reload the controller settings.')
+    dispatch({ type: 'written', ...out })
+  })
+
+  const disconnect = () => run('Disconnecting…', async () => {
+    await (session as ConfigSession).disconnect()
+    setSession(null)
+    dispatch({ type: 'disconnected' })
+  })
+
+  function backup() {
+    const url = URL.createObjectURL(new Blob([(snap as Snapshot).record.toBytes().buffer as ArrayBuffer]))
+    const a = document.createElement('a')
+    a.href = url
+    // mesmo formato do `u2ctl backup`, dá pra restaurar com `u2ctl restore`
+    a.download = 'ultimate2-backup.bin'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function onJump(c: Callout) {
+    setPanel(c.panel)
+    setJump({ field: c.field })
+  }
+
+  const doc = s.doc as ConfigDoc
+  const show = pending && ('problem' in pending || pending.count > 0)
+  const unsaved = !!show
+  // o diálogo de revisão não tem focus trap próprio: o resto da página sai do Tab e do leitor de tela
+  const review = s.phase === 'review'
+
+  // staged só existe na tela, recarregar ou fechar a aba perde tudo
+  useEffect(() => {
+    if (!unsaved) return
+    const stop = (e: Event) => e.preventDefault()
+    addEventListener('beforeunload', stop)
+    return () => removeEventListener('beforeunload', stop)
+  }, [unsaved])
+
+  return (
+    <div className="app">
+      <a className="skip" href="#conteudo" inert={review}>Skip to content</a>
+      <header className="topbar" inert={review}>
+        <div className="brand">
+          <span className="logo" aria-hidden="true">{ICONS.buttons}</span>
+          <span translate="no">8BitDo Ultimate 2</span>
+          <span className="tag">Studio</span>
+        </div>
+        {snap && (
+          <div className="profiles" role="group" aria-label="Profiles">
+            {PROFILES.map((i) => (
+              <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
+                {profileLabel(i)}
+                {i === doc.cur_slot && <span className="dot" aria-hidden="true" title="Active on controller" />}
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="button" className="icon-btn theme-toggle" aria-label="Toggle theme" title="Toggle light or dark mode" onClick={flipTheme}>
+          {ICONS.theme}
+        </button>
+      </header>
+
+      {s.demo && (
+        <p className="demo" inert={review}>{ICONS.flask}<span><strong>Demo ·</strong> Changes stay in this simulation.</span></p>
+      )}
+
+      <main id="conteudo" inert={review}>
+        {!snap ? (
+          <><Landing wiring={wiring} busy={busy} onConnect={connect} /><Mods /></>
+        ) : (
+          <>
+            <section className="device" aria-labelledby="device-title">
+              <h1 id="device-title" translate="no">Ultimate 2</h1>
+              <p className="sub">{`Active profile · ${activeProfile(snap.record.toDoc())}`}</p>
+              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} />
+              <p className="hint">{s.demo ? 'Select a control on the diagram to see it light up.' : 'Press a controller button to see it light up.'}</p>
+              <p className="link-pill">
+                {s.demo ? ICONS.flask : ICONS.link}
+                <span>{s.demo ? 'Simulated controller' : 'Connected via WebHID'}</span>
+              </p>
+            </section>
+            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
+          </>
+        )}
+      </main>
+
+      <footer className="statusbar" inert={review}>
+        {show && (
+          <section className="actionbar" aria-label="Pending changes" data-problem={'problem' in pending || undefined}>
+            <p aria-live="polite">
+              {'problem' in pending ? pending.problem : `${pending.count} ${pending.count === 1 ? 'change' : 'changes'}`}
+              <small>{'problem' in pending ? 'Correct the value before saving.' : 'Review your edits before saving.'}</small>
+            </p>
+            <div className="actionbar-buttons">
+              <button type="button" disabled={busy} onClick={() => dispatch({ type: 'discard' })}>Discard</button>
+              <button type="button" className="primary" disabled={busy || 'problem' in pending}
+                onClick={() => dispatch({ type: 'review', plan: (pending as { plan: Plan }).plan })}>
+                Review changes
+              </button>
+            </div>
+          </section>
+        )}
+        <div className="statusrow">
+          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status?.text}</p>
+          {snap && (
+            <div className="session">
+              <button type="button" disabled={busy} onClick={backup} title="Download the original 1,592-byte profile record">{ICONS.download}Backup</button>
+              <button type="button" disabled={busy} onClick={reread} title="Reload from the controller and discard edits">{ICONS.reload}Reload</button>
+              <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}Disconnect</button>
+            </div>
+          )}
+          {snap && <span className="fw">{`firmware ${firmware(snap)}`}</span>}
+        </div>
+      </footer>
+
+      {s.phase === 'review' && (
+        <Review plan={s.plan as Plan} doc={doc} theme={(snap as Snapshot).theme} onConfirm={confirm} onCancel={() => dispatch({ type: 'cancel' })} />
+      )}
+    </div>
+  )
+}
