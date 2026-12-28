@@ -35,6 +35,7 @@ interface Props {
 
 export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
   const doc = state.doc as ConfigDoc
+  const wide = doc.lights && state.snap?.record.toBytes()[505] !== 0xd2
   const n = state.profile
   const slot = doc.slots[n]
   const edit = (fn: (s: Slot) => void) => dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) })
@@ -74,16 +75,25 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
             {(['brightness','timeout','warning'] as const).map(key=>{
               const value = doc.lights?.[key] ?? 0
               const label = {brightness:'Home brightness',timeout:'Profile light timeout',warning:'Battery warning'}[key]
-              return <label key={key}>{label}
-                <select value={value} onChange={e=>{
-                  const next=Number(e.target.value)
-                  dispatch({type:'edit',fn:d=>{ if(d.lights) d.lights[key]=next }})
-                }}>
-                  {Array.from({length:{brightness:15,timeout:9,warning:51}[key]},(_,i)=>i+(key==='brightness'?1:0)).map(v=>
-                    <option key={v} value={v}>{key==='timeout'?(v===0?'Always on':v===8?'Off':v+' s'):v===0?'Off':v+'%'}</option>)}
+              const set = (next:number) => dispatch({type:'edit',fn:d=>{ if(d.lights) d.lights[key]=next }})
+              if (key==='timeout') return <label key={key}>{label}
+                <select value={value} onChange={e=>set(+e.target.value)}>
+                  {Array.from({length:9},(_,v)=>
+                    <option key={v} value={v}>{v===0?'Always on':v===8?'Off':v+' s'}</option>)}
                 </select>
               </label>
+              const min = key==='brightness' && !wide ? 1 : 0
+              const max = key==='brightness' ? (wide?100:15) : (wide?99:50)
+              const text = value===0 ? '0% · Off' : value+'%'
+              return <div key={key} className="light-slider">
+                <label htmlFor={'light-'+key}>{label}<strong aria-hidden="true">{text}</strong></label>
+                <input id={'light-'+key} type="range" min={min} max={max} step={1}
+                  value={value} aria-valuetext={text} onChange={e=>set(+e.target.value)}
+                  style={{'--p':((value-min)/(max-min)*100)+'%'} as CSSProperties} />
+                {key==='brightness' && !value && <p role="alert" className="light-warning">At 0% the Home ring stays dark, including the low-battery warning. Reconnect by USB to turn it back on.</p>}
+              </div>
             })}
+            {doc.lights.warning>0 && doc.lights.brightness>0 && <p className="hint">On battery power, the Home ring pulses at {doc.lights.warning}% or below.</p>}
             <p className="hint">Use Review changes to save. These settings also apply to Bluetooth after reconnecting.</p>
           </fieldset>
         )}

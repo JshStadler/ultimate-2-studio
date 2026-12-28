@@ -86,3 +86,8 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
 .runtime {margin:0 0 18px;display:grid;gap:12px}
 .runtime label {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .runtime select {width:132px}
+
+.light-slider strong {color:var(--accent-text);font-variant-numeric:tabular-nums}
+.light-slider input[type=range] {width:100%;margin:6px 0 0}
+.light-warning {padding:10px 12px;border-left:3px solid #e49a3c;background:#ea961b18;font-size:.92rem}
+.simulation .halo.dark {opacity:.2;box-shadow:none}

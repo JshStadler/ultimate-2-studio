@@ -19,7 +19,7 @@ Testing includes a read-only local transport connected to a real 1.06 receiver a
 
 ## Controller lights
 
-With the compatible runtime firmware, connect in XInput mode and open **LEDs → Controller lights**. Set Home brightness (1–15% PWM duty), indicator timeout (1–7 seconds, always on, or off), and battery warning (1–50% or off). Review and save to apply all three across profiles. These options use bytes 505–507 in the 1,592-byte profile record, only when the extension marker and values are recognized. Earlier builds require a one-time firmware update. Other software may reset these bytes. Bluetooth reads a fresh copy on reconnect.
+With the compatible runtime firmware, connect in XInput mode and open **LEDs → Controller lights**. Set Home brightness (0–100% PWM duty), indicator timeout (1–7 seconds, always on, or off), and battery warning (1–99% or off). At 0% brightness the Home ring stays dark, including the low-battery warning. Reconnect by USB to raise brightness. Previous runtime firmware retains its 1–15% brightness and 0–50% warning limits. Review and save to apply all three across profiles. These options use bytes 505–507 in the 1,592-byte profile record, only when the extension marker and values are recognized. Earlier builds require a one-time firmware update. Other software may reset these bytes. Bluetooth reads a fresh copy on reconnect.
 
 ## Home ring preview
 

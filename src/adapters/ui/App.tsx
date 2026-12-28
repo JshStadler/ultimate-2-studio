@@ -239,7 +239,7 @@ export function App({ wiring }: { wiring: Wiring }) {
             </div>
           </div>
         )}
-        <Mods />
+        <Mods lights={doc?.lights} />
       </main>
 
       <footer className="statusbar" inert={review}>

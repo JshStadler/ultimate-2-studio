@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import type { ConfigDoc } from '../../domain/types'
 import './mods.css'
 
-export function Mods() {
-  const [percent, setPercent] = useState(20)
+export function Mods({lights}: {lights?: ConfigDoc['lights']}) {
+  const [preset, setPercent] = useState(20)
+  const percent = lights?.warning ?? preset
+  const dark = lights?.brightness === 0
   const [mirror, setMirror] = useState(() => new URLSearchParams(location.search).get('profiles') === 'shared')
   const [level, setLevel] = useState(18)
-  const active = level <= percent
+  const active = !dark && level <= percent
   const [play, setPlay] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   function preview() {
     if (active && play) setPlay(false)
@@ -20,8 +23,8 @@ export function Mods() {
       <div className="modcopy">
         <p className="eyebrow">Preview only · custom firmware</p>
         <h2 id="lab">Home ring warning</h2>
-        <p>At {percent}% or below the Home ring pulses silently. This preview runs on screen. It won’t change the battery level or the controller light.</p>
-        <details className="builder">
+        <p>{dark ? 'Home brightness is off.' : !percent ? 'The battery warning is off.' : `At ${percent}% or below the Home ring pulses silently on battery power.`} This preview runs on screen. It won’t change the battery level or the controller light.</p>
+        {!lights && <details className="builder">
           <summary>Firmware builder options</summary>
           <div className="modtools">
             <p>For the separate edition 1 firmware builder. The JSON file sets options for your next build. Applying it requires rebuilding and flashing the controller.</p>
@@ -30,16 +33,16 @@ export function Mods() {
             <label className="blechoice"><input type="checkbox" checked={mirror} onChange={e=>setMirror(e.target.checked)} />Share PC profiles over Bluetooth</label>
             <a download="u2w-preset.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(config,null,2))}>Export build settings (.json) ↓</a>
           </div>
-        </details>
+        </details>}
       </div>
       <div className="sample">
         <div className="simulation">
-          <span className={'halo'+(active && play?' breathing':'')} aria-hidden="true" />
+          <span className={'halo'+(dark?' dark':'')+(active && play?' breathing':'')} aria-hidden="true" />
           <div><label htmlFor="level">Simulated battery · {level}%</label>
           <input type="range" id="level" min="1" max="100" value={level} onChange={e=>{const n=+e.target.value;setLevel(n);if(n<=percent)setPlay(true)}} /></div>
-          <b>{active ? play?'Pulsing':'Paused' : 'Steady'}</b>
+          <b>{dark ? 'Off' : active ? play?'Pulsing':'Paused' : 'Steady'}</b>
         </div>
-        <button type="button" onClick={preview}>{active && play?'Pause pulse':'Play pulse'}</button>
+        <button type="button" disabled={dark || !percent} onClick={preview}>{active && play?'Pause pulse':'Play pulse'}</button>
       </div>
     </section>
     <details className="shortcuts">

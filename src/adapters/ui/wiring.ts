@@ -24,6 +24,8 @@ export function browserWiring(nav: Navigator = navigator, opts: Partial<LinkOpts
     supported: webHidSupported(nav),
     openDemo() {
       const t = new DemoTransport()
+      t.cfg.set([0xa2,1,20],505)
+      t.pending.set(t.cfg)
       return { session: new ConfigSession(t, t, opts), demo: true }
     },
     async openReal() {

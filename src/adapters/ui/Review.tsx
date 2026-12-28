@@ -41,6 +41,8 @@ export function Review({ plan, doc, theme, onConfirm, onCancel }: Props) {
           <h2 id="review-title">Review changes</h2>
         </div>
         <p id="review-text">Saving writes these settings to the controller and reads them back for verification. Keep the controller connected.</p>
+        {plan.changed.includes('lights/brightness') && doc.lights?.brightness===0 &&
+          <p role="alert" className="light-warning">Saving 0% turns off the Home ring and hides the low-battery warning.</p>}
         <ul className="changes">
           {plan.changed.map((p) => <Change key={p} what={label(p)} before={at(before, p)} after={at(doc, p)} />)}
           {plan.theme !== null && <Change what="Ring effect" before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
