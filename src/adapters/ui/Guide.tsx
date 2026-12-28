@@ -1,10 +1,10 @@
 const topics = [
-  ['2.4 GHz receiver', 'Set the rear switch to 2.4G. Start from power off and hold the mode button while pressing Home.', [
-    ['Home', 'Recall the last radio mode.'],
-    ['Home + X', 'Regular XInput at 1,000 Hz for Studio and most PC games.'],
-    ['Home + B', 'Xbox Elite at 500 Hz with the custom receiver. With the battery update, Windows shows four levels. The top band (above 60%) may appear as 100%. Older builds can show 10%. Use Home + X for the actual percentage. For independent paddles, clear duplicate assignments and enable Xbox Extended Feature Support in Steam.'],
-    ['LB + RB + Menu (+)', 'In B mode, hold for 1.5 seconds to toggle between Elite and DInput. Choose DInput for gyro. Replugging the receiver resets this toggle to Elite.'],
-    ['Home + Y', 'Switch Pro mode.'],
+  ['2.4 GHz receiver', 'Set the rear switch to 2.4G. With the startup update on both devices, power off, hold a face button, then press Home.', [
+    ['Home', 'Recall the last 2.4 GHz mode. To switch modes, power off and start again.'],
+    ['Home + X', 'XInput at 1,000 Hz for Studio, battery percentage and most PC games.'],
+    ['Home + B', 'DInput at 1,000 Hz with gyro, analog triggers and four extra buttons.'],
+    ['Home + Y', 'Switch Pro at 125 Hz with digital triggers on the updated receiver.'],
+    ['Home + A', 'Xbox Elite at 500 Hz. Clear duplicate mappings and enable Xbox Extended Feature Support in Steam for independent paddles. Windows shows four battery levels. Above 60% can appear as 100%.'],
     ['Pair for 3 seconds', 'To re-pair, unplug the receiver, turn on the controller in 2.4G, hold Pair, then plug the receiver back in.'],
   ]],
   ['Wired USB', 'Hold a button while plugging in the cable. The last wired mode is saved separately.', [
@@ -13,15 +13,17 @@ const topics = [
     ['B', 'DInput at 1,000 Hz with gyro and four extra buttons.'],
     ['Y', 'Original Switch Pro mode. This build replaces Switch 2 mode with the original Pro layout.'],
   ]],
-  ['Bluetooth devices and modes', 'Set the switch to BT. Start from power off for each Home shortcut. Each D-pad direction saves one device and its mode.', [
+  ['Bluetooth devices and modes', 'Set the switch to BT. Each D-pad direction stores a device and its mode. Slot shortcuts only work at power-on.', [
     ['Home', 'Reconnect to the last device slot.'],
-    ['Direction + Home', 'Recall a saved slot. Initially ↑ and ↓ use 8BitDo, ← uses Xbox Elite and → uses Switch Pro. Each slot can be reassigned.'],
+    ['Switch devices', 'Hold Home for 3 seconds until the controller turns off. Hold the desired D-pad direction, press Home, then release both once it starts. A saved device reconnects without pairing again.'],
+    ['Direction + Home', 'Initially ↑ and ↓ use 8BitDo, ← uses Xbox Elite and → uses Switch Pro. Each slot can be reassigned.'],
     ['Pair for 3 seconds', 'With the desired slot selected, hold Pair, then choose the controller in the new device’s Bluetooth settings. This replaces that slot’s pairing.'],
     ['B, X or Y + Home', 'Recall the last slot for B (8BitDo), X (Xbox Elite) or Y (Switch Pro). If none matches, the current slot changes mode and loses its pairing.'],
     ['Direction + mode + Home', 'Set one slot’s mode. Changing modes clears its pairing. For a second Xbox device, hold ↑ and X, press Home, then pair the new device.'],
+    ['Battery percentage', 'Windows can show the exact percentage over Xbox Bluetooth. In a supported browser, open Bluetooth battery check on the Studio start screen and choose Read battery.'],
     ['Switch compatibility', 'Bluetooth Pro mode is for compatible computers. For an original Switch console use the receiver or cable.'],
   ]],
-  ['Profiles and extra buttons', 'Device slots select where you connect. Profiles select what buttons do. Studio tabs only change what you view or edit.', [
+  ['Profiles and extra buttons', 'Device slots select where you connect. Profiles select what buttons do. Studio tabs select what you edit. Auto-apply waits 0.4 seconds after you release a slider.', [
     ['Tap Profile', 'Cycle through enabled profiles and Default. When a profile light times out, its mapping stays active. Default has no profile light.'],
     ['Default', 'Open Default → Buttons. Edit PR, PL, L4 and R4 directly, even with a custom profile active on power firmware. Older builds require Default active. Refresh after changing them on the pad. Power off normally to save shortcuts.'],
     ['Default tuning', 'With the tuning update, set inner deadzones under Sticks. The 16 regular remaps apply over USB and receiver XInput. For a shared Bluetooth layout, use Profiles 1–3.'],

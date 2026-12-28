@@ -200,7 +200,7 @@ test('Bluetooth check reads the standard percentage and releases the client', as
     } })
   })
   await page.goto('./')
-  await page.getByText('Bluetooth battery check').click()
+  await page.getByText('Bluetooth battery check', {exact:true}).click()
   await page.getByRole('button', { name: 'Read battery' }).click()
   await expect(page.getByText('Battery 89% · Bluetooth LE')).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
