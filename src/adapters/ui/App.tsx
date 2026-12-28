@@ -5,6 +5,7 @@ import type { ConfigSession, Plan, Snapshot } from '../../application/config-ses
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
 import type { ExtraChange } from '../../application/default-buttons'
+import { BluetoothBattery } from './BluetoothBattery'
 import { Guide } from './Guide'
 import type { ProfileIndex } from '../../domain/values'
 import { Editor, activeProfile, firmware } from './Editor'
@@ -65,6 +66,7 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
           </button>
           <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}Try demo</button>
         </div>
+        <BluetoothBattery />
         <details className="udev">
           <summary>Linux USB permissions</summary>
           <p>Chrome needs permission to access the controller. The upstream project uses this rule.</p>

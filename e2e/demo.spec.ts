@@ -165,3 +165,43 @@ test('Tuning scales a profile palette and preserves it when switching to built-i
   await expect(brightness).toHaveValue('4')
   await expect(page.getByLabel('Effect colour',{exact:true})).toHaveValue('#0a0000')
 })
+
+test('preview uses desktop space and fits narrow screens', async ({ page }) => {
+  await demo(page)
+  await page.getByRole('button', { name: 'Tuning', exact: true }).click()
+  for (const [width, height] of [[2558, 1271], [1920, 1080], [1366, 768], [1024, 768], [375, 812]] as const) {
+    await page.setViewportSize({ width, height })
+    const preview = await page.locator('.device .stage-clip').boundingBox()
+    const device = await page.locator('.device').boundingBox()
+    if (!preview || !device) throw new Error('Missing controller preview')
+    expect(preview.width).toBeGreaterThan(width >= 1920 ? 900 : 300)
+    if (width > 960) expect(device.y + device.height).toBeLessThan(height - 48)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})
+
+test('Bluetooth check reads the standard percentage and releases the client', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'bluetooth', { value: {
+      requestDevice: async ({ optionalServices }: { optionalServices: string[] }) => ({
+        gatt: {
+          connect: async () => ({
+            getPrimaryService: async (name: string) => {
+              if (name !== 'battery_service' || !optionalServices.includes(name)) throw new Error()
+              return { getCharacteristic: async (id: string) => {
+                if (id !== 'battery_level') throw new Error()
+                return { readValue: async () => new DataView(Uint8Array.of(89).buffer) }
+              } }
+            },
+          }),
+          disconnect: () => { document.body.dataset.released = 'true' },
+        },
+      }),
+    } })
+  })
+  await page.goto('./')
+  await page.getByText('Bluetooth battery check').click()
+  await page.getByRole('button', { name: 'Read battery' }).click()
+  await expect(page.getByText('Battery 89% · Bluetooth LE')).toBeVisible()
+  await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
+})

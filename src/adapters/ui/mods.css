@@ -38,9 +38,28 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
 .builder summary {font-weight:600;cursor:pointer;color:var(--accent-text)}
 .builder .modtools {padding-top:12px}
 .connection-error {margin:16px 0 0;border-radius:12px;background:var(--error-soft);color:var(--error);padding:16px;font-weight:600}
-.workspace {display:grid;grid-template-columns:minmax(360px, .8fr) minmax(0,1.2fr);align-items:start;gap:28px;padding-top:12px}
+/* Grow the live diagram first. Keep sliders within reach on wide screens. */
+main:has(.workspace) {max-width:1880px}
+.workspace {
+ display:grid;
+ grid-template-columns:minmax(360px,1fr) min(calc(60% - 17px),clamp(600px,44%,776px));
+ align-items:start;
+ gap:clamp(28px,2vw,44px);
+ padding-top:12px;
+}
 .workspace .device {background:var(--surface);border-radius:20px;padding:20px 8px;border:1px solid var(--line);position:sticky;top:84px}
-.device .stage-clip {margin:12px auto}
+.device .stage-clip {margin:12px auto;container-type:inline-size}
+@media (min-width:961px) {
+ .device .stage-clip {max-width:clamp(400px,calc(215dvh - 850px),1050px)}
+ .device .callout:is(.l,.r) {
+  font-size:clamp(.68rem,1.85cqw,1rem);
+  padding:0 clamp(4px,1cqw,12px);
+  height:clamp(18px,3.8cqw,34px);
+ }
+}
+@media (max-height:640px) {
+ .workspace .device {position:static}
+}
 .device .callout {font-size:.68rem;padding:2px 4px;line-height:1.1;height:18px}
 .device .hint {padding:0 16px}
 .device .battery {display:flex;justify-content:center;flex-wrap:wrap;gap:9px;align-items:center;color:var(--muted);font-size:.9rem;margin:9px 0}
