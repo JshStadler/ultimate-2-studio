@@ -15,7 +15,7 @@ export interface State {
   snap: Snapshot | null
   doc: ConfigDoc | null
   theme: number | null
-  profile: ProfileIndex
+  profile: ProfileIndex | 3
   plan: Plan | null
   status: Status | null
 }
@@ -26,7 +26,7 @@ export type Action =
   | { type: 'failed'; text: string }
   | { type: 'disconnected' }
   | { type: 'hardware'; header: Uint8Array }
-  | { type: 'profile'; index: ProfileIndex }
+  | { type: 'profile'; index: ProfileIndex | 3 }
   | { type: 'edit'; fn: (doc: ConfigDoc) => void }
   | { type: 'theme'; theme: number }
   | { type: 'discard' }
@@ -48,11 +48,11 @@ export function reducer(s: State, a: Action): State {
       bytes.set(a.header.slice(12,16),12)
       bytes[18] = active
       const record = ConfigRecord.fromBytes(bytes)
-      return {...s, profile: active < 3 ? active as ProfileIndex : s.profile,
+      return {...s, profile: active < 3 ? active as ProfileIndex : 3,
         doc:{...s.doc, cur_slot:active, crc_value:record.crc}, snap:{...s.snap,record}}
     }
     case 'loaded':
-      return { ...s, phase: 'ready', profile: a.snap.record.toDoc().cur_slot < 3 ? a.snap.record.toDoc().cur_slot as ProfileIndex : 0, demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
+      return { ...s, phase: 'ready', profile: a.snap.record.toDoc().cur_slot < 3 ? a.snap.record.toDoc().cur_slot as ProfileIndex : 3, demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
     case 'disconnected':

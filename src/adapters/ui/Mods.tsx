@@ -45,10 +45,6 @@ export function Mods({lights}: {lights?: ConfigDoc['lights']}) {
         <button type="button" disabled={dark || !percent} onClick={preview}>{active && play?'Pause pulse':'Play pulse'}</button>
       </div>
     </section>
-    <details className="shortcuts">
-      <summary>Receiver shortcuts · custom Elite 500 Hz firmware</summary>
-      <p>On 2.4 GHz, Home recalls your last radio mode. Hold X while powering on for regular XInput at 1,000 Hz or B for Elite at 500 Hz. In the B mode, hold LB + RB + Menu (+) for 1.5 seconds to switch between Elite and DInput. A receiver power cycle resets that choice to Elite. Use DInput for gyro.</p>
-    </details>
     <div className="credit">Unofficial · No data upload · <a href="https://github.com/JshStadler/ultimate-2-studio">Source</a> · Based on <a href="https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux">Miguel Sanz Boragan’s configurator</a></div>
   </>
 }

@@ -36,10 +36,12 @@ interface Props {
 export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
   const doc = state.doc as ConfigDoc
   const wide = doc.lights && state.snap?.record.toBytes()[505] !== 0xd2
-  const n = state.profile
-  const slot = doc.slots[n]
-  const edit = (fn: (s: Slot) => void) => dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) })
-  const ctx: Ctx = { slot, edit, dirty: (path) => changed.has(`slots/${n}/${path}`) }
+  const factory = state.profile === 3
+  const n = state.profile === 3 ? 0 : state.profile
+  const reference = defaultSlot(doc,n,"").slots[n]
+  const slot = factory ? reference : doc.slots[n]
+  const edit = (fn: (s: Slot) => void) => { if (!factory) dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) }) }
+  const ctx: Ctx = { slot, edit, dirty: (path) => !factory && changed.has(`slots/${n}/${path}`) }
   const title = (PANELS.find(([k]) => k === panel) as [PanelKey, string])[1]
   const empty = (
     <div className="empty">
@@ -50,7 +52,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} defaults={defaultSlot(doc,n,"").slots[n].mapping} />,
+    buttons: () => <Buttons {...ctx} defaults={reference.mapping} readOnly={factory} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
@@ -68,7 +70,8 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
       </div>
       <section className="panel" aria-labelledby="panel-title">
         <h2 id="panel-title">{title}</h2>
-        {panel==='buttons' && slot.flag==='enabled' && <p className="custom-note">◆ Custom mapping · Hover for the default</p>}
+        {panel==='buttons' && factory && <p className="custom-note">PR, PL, L4 and R4 are unassigned at the factory. Shortcuts set directly on the controller aren’t included in this view.</p>}
+        {panel==='buttons' && !factory && slot.flag==='enabled' && <p className="custom-note">◆ Custom mapping · Hover for the default</p>}
         {panel==='leds' && doc.lights && (
           <fieldset className="card runtime">
             <legend>Controller lights · all profiles</legend>
@@ -98,7 +101,9 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
           </fieldset>
         )}
         {slot.flag !== 'enabled' && empty}
-        {(slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
+        {factory && panel!=='buttons' && panel!=='profile'
+          ? (panel==='leds' && doc.lights ? null : <p className="hint">The controller only reports these settings for Profiles 1–3.</p>)
+          : (slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
       </section>
     </>
   )
@@ -112,7 +117,7 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-function Buttons({ slot, edit, dirty, defaults }: Ctx & {defaults: Slot['mapping']}) {
+function Buttons({ slot, edit, dirty, defaults, readOnly }: Ctx & {defaults: Slot['mapping']; readOnly: boolean}) {
   return (
     <div className="groups">
       {GROUPS.map(([group, buttons]) => (
@@ -125,7 +130,7 @@ function Buttons({ slot, edit, dirty, defaults }: Ctx & {defaults: Slot['mapping
               <div key={b} className="remap" data-custom={value!==defaults[b] || undefined} title={value!==defaults[b] ? 'Default · '+defaults[b] : undefined} translate="no" {...mark(dirty(`mapping/${b}`))}>
                 <label htmlFor={`map-${b}`} className="key">{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
                 <span className="to" aria-hidden="true">{ICONS.arrow}</span>
-                <select id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
+                <select disabled={readOnly} id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
                   {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
                 </select>
               </div>
@@ -283,7 +288,7 @@ function Profile({ slot, edit, state }: Ctx & { state: State }) {
   const pid = snap.info.devicePid
   return (
     <div className="cards">
-      {slot.flag === 'enabled' && (
+      {state.profile!==3 && slot.flag === 'enabled' && (
         <div className="card">
           <label htmlFor="profile-name">Profile name</label>
           <input id="profile-name" name="profile-name" className="text" autoComplete="off" spellCheck={false} value={slot.name} maxLength={16} onChange={(e) => edit((s) => void (s.name = e.target.value))} />

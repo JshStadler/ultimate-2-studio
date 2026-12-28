@@ -4,6 +4,7 @@ import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
+import { Guide } from './Guide'
 import type { ProfileIndex } from '../../domain/values'
 import { Editor, activeProfile, firmware } from './Editor'
 import { ICONS } from './icons'
@@ -17,7 +18,7 @@ import { Battery, supports } from './Battery'
 import { Mods } from './Mods'
 
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
-const PROFILES: ProfileIndex[] = [0, 1, 2]
+const PROFILES: (ProfileIndex | 3)[] = [3, 0, 1, 2]
 
 function message(e: unknown): string {
   if (e instanceof NoAnswerError) {
@@ -201,12 +202,16 @@ export function App({ wiring }: { wiring: Wiring }) {
           <div className="profiles" role="group" aria-label="Profiles">
             {PROFILES.map((i) => (
               <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
-                {profileLabel(i)}
+                {i === 3 ? 'Default' : profileLabel(i)}
                 {i === doc.cur_slot && <span className="dot" aria-hidden="true" title="Active on controller" />}
               </button>
             ))}
           </div>
         )}
+        <button type="button" className="guide-link" onClick={()=>{
+          const guide=document.querySelector<HTMLDetailsElement>('#guide')
+          if (guide) {guide.open=true;guide.querySelector('summary')?.focus();guide.scrollIntoView?.({block:'start'})}
+        }}>Guide</button>
         <button type="button" className="icon-btn theme-toggle" aria-label="Toggle theme" title="Toggle light or dark mode" onClick={flipTheme}>
           {ICONS.theme}
         </button>
@@ -234,11 +239,16 @@ export function App({ wiring }: { wiring: Wiring }) {
               </p>
             </section>
             <div className="editing">
-            <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>
+            {s.profile===3 ? (
+              <div className="edithead"><h2>Profile 0 · Default</h2>
+                <p>Read-only factory layout. Choose Profile 1, 2 or 3 to edit a custom layout. Global lights apply to all profiles.</p>
+              </div>
+            ) : <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>}
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
             </div>
           </div>
         )}
+        <Guide />
         <Mods lights={doc?.lights} />
       </main>
 

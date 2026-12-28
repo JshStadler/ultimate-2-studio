@@ -1,0 +1,58 @@
+const topics = [
+  ['2.4 GHz receiver', 'Set the rear switch to 2.4G. Start from power off and hold the mode button while pressing Home.', [
+    ['Home', 'Recall the last radio mode.'],
+    ['Home + X', 'Regular XInput at 1,000 Hz for Studio and most PC games.'],
+    ['Home + B', 'Xbox Elite at 500 Hz with the custom receiver. For independent paddles, clear duplicate assignments and enable Xbox Extended Feature Support in Steam.'],
+    ['LB + RB + Menu (+)', 'In B mode, hold for 1.5 seconds to toggle between Elite and DInput. Choose DInput for gyro. Replugging the receiver resets this toggle to Elite.'],
+    ['Home + Y', 'Switch Pro mode.'],
+    ['Pair for 3 seconds', 'To re-pair, unplug the receiver, turn on the controller in 2.4G, hold Pair, then plug the receiver back in.'],
+  ]],
+  ['Wired USB', 'Hold a button while plugging in the cable. The last wired mode is saved separately.', [
+    ['No button', 'Recall the last wired mode.'],
+    ['X', 'XInput for Windows games and Studio.'],
+    ['B', 'DInput at 1,000 Hz with gyro and four extra buttons.'],
+    ['Y', 'Original Switch Pro mode. This build replaces Switch 2 mode with the original Pro layout.'],
+  ]],
+  ['Bluetooth devices and modes', 'Set the switch to BT. Start from power off for each Home shortcut. Each D-pad direction saves one device and its mode.', [
+    ['Home', 'Reconnect to the last device slot.'],
+    ['Direction + Home', 'Recall a saved slot. Initially ↑ and ↓ use 8BitDo, ← uses Xbox Elite and → uses Switch Pro. Each slot can be reassigned.'],
+    ['Pair for 3 seconds', 'With the desired slot selected, hold Pair, then choose the controller in the new device’s Bluetooth settings. This replaces that slot’s pairing.'],
+    ['B, X or Y + Home', 'Recall the last slot for B (8BitDo), X (Xbox Elite) or Y (Switch Pro). If none matches, the current slot changes mode and loses its pairing.'],
+    ['Direction + mode + Home', 'Set one slot’s mode. Changing modes clears its pairing. For a second Xbox device, hold ↑ and X, press Home, then pair the new device.'],
+    ['Switch compatibility', 'Bluetooth Pro mode is for compatible computers. For an original Switch console use the receiver or cable.'],
+  ]],
+  ['Profiles and extra buttons', 'Device slots select where you connect. Profiles select what buttons do. Studio tabs only change what you view or edit.', [
+    ['Tap Profile', 'Cycle through enabled profiles and Default. When a profile light times out, its mapping stays active. Default has no profile light.'],
+    ['Profile 0', 'Default shows a read-only factory reference. The controller stores direct shortcuts separately from the three profiles Studio reads.'],
+    ['Profiles 1–3', 'Edit over XInput, then review and save. Bluetooth starts on Default and loads a copy of your PC profiles without macros. Reconnect Bluetooth after saving.'],
+    ['Extra + action + Square', 'Hold PL, PR, L4 or R4 and the button to copy, then press Square. For example, hold PR and A and press Square.'],
+    ['Extra + Square', 'Hold the extra button and tap Square to clear its assignment.'],
+  ]],
+  ['Lights, battery and sleep', 'Home and profile light settings apply across profiles. Star controls the separate stick rings.', [
+    ['LEDs in Studio', 'Set Home brightness, profile light timeout and battery threshold. Zero brightness keeps Home dark. A zero threshold disables only the warning.'],
+    ['Battery warning', 'Home pulses silently at or below the threshold on battery power. USB and dock power suppress the pulse. Check the percentage in Studio over USB or 2.4 GHz XInput.'],
+    ['Star', 'Cycle stick lighting effects or turn them off.'],
+    ['Menu (+) + ↑ / ↓', 'Adjust brightness in tracing or rainbow mode, or speed in Fire Ring mode. Use Menu (+) with ← or → for color.'],
+    ['Home for 3 seconds', 'Power off. Hold for 8 seconds to force a restart if the controller stops responding.'],
+    ['Sleep and charging', 'The standard timeout is 15 minutes idle or one minute without a connection. A full charge takes about four hours.'],
+  ]],
+  ['Turbo and auto turbo', 'Turbo clears on disconnect or power off. The D-pad, Home and stick clicks are excluded.', [
+    ['Button + Star', 'Hold the target button and tap Star once for repeat while held. Repeat to turn it off.'],
+    ['Button + Star twice', 'Hold the target and double-tap Star for automatic repeat. Hold the target and tap Star once to stop.'],
+  ]],
+] as const
+
+export function Guide() {
+  return <details className="shortcuts" id="guide">
+    <summary>Quick guide · modes, pairing and controls</summary>
+    <p>Ultimate 2 Wireless · custom Elite Bluetooth, Switch Pro and 500 Hz Elite receiver firmware. Use XInput for Studio.</p>
+    {topics.map(([title,hint,rows])=>
+      <details key={title} className="guide-topic">
+        <summary>{title}</summary>
+        <p>{hint}</p>
+        <dl>{rows.map(([key,detail])=><div key={key}><dt>{key}</dt><dd>{detail}</dd></div>)}</dl>
+      </details>
+    )}
+    <p><a href="https://download.8bitdo.com/Manual/Controller/Ultimate/Ultimate-2-Wireless-Controller.pdf?00=" target="_blank" rel="noreferrer">Official manual and button diagrams ↗</a></p>
+  </details>
+}

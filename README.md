@@ -8,10 +8,12 @@ Unofficial, experimental WebHID editor for the **8BitDo Ultimate 2 Wireless for 
 
 Open the page in desktop Chrome or Edge. Close Ultimate Software and other configurator tabs. With controller firmware 1.10, choose either connection.
 
-* **2.4 GHz** — use the v1.06 receiver and power on with Home + X. The editor queries the paired controller through the receiver. The battery percentage and charging flag come from that controller. The reading refreshes every 30 seconds while the tab is visible and the editor is idle.
-* **USB** — connect the controller directly in XInput mode. The receiver status command is unavailable on this path.
+* **2.4 GHz** — use the v1.06 receiver and power on with Home + X. The editor queries the paired controller through the receiver.
+* **USB** — connect the controller directly in XInput mode.
 
-Select **Connect controller** and choose the 8BitDo device. The live gamepad drawing on the landing page works without permission and does not indicate an open configuration session. Choose Profile 1, 2 or 3 in the header. A green dot marks the active slot. Selecting a tab edits that slot. The physical profile button updates the selected tab within about a second while connected and the page is visible. Default has no editable slot, so the editor keeps the last custom tab open. Purple diamonds mark all non-default button assignments, including saved mappings. Hover over a row for its original assignment. Pending changes appear separately in the review bar.
+Both connections use the controller’s status report for battery percentage. Studio refreshes it every 30 seconds while visible and idle, and when the tab becomes visible again. Charging appears only when the controller sets its charging flag. A USB cable alone does not establish charging status.
+
+Select **Connect controller** and choose the 8BitDo device. The live gamepad drawing on the landing page works without permission and does not indicate an open configuration session. Choose Default (Profile 0) or Profile 1, 2 or 3 in the header. A green dot marks the active slot. Selecting a tab edits that slot. The physical profile button updates the selected tab within about a second while connected and the page is visible. Default shows a read-only factory button reference. The three-slot record does not include shortcuts configured directly on Default. Global lighting settings remain editable. Purple diamonds mark all non-default button assignments, including saved mappings. Hover over a row for its original assignment. Pending changes appear separately in the review bar.
 
 Back up the 1,592-byte settings record before editing. This file excludes the firmware and separate macro storage. Restoring a record requires a separate compatible tool. After adjusting a mapping, stick, trigger or ring setting, use **Review changes** and **Save to controller**. The editor reads again before writing, checks for unexpected changes, and verifies saved settings by reading them back. Keep power connected and the receiver in range.
 

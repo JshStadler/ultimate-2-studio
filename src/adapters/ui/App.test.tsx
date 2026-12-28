@@ -674,3 +674,37 @@ it('saves the full brightness and battery ranges and warns before switching Home
     expect([...t.cfg.slice(505,508)]).toEqual([0xa2,b,w])
   }
 })
+
+it('reads battery over direct USB and refreshes the charging flag without writing', async()=>{
+  const t=new DemoTransport()
+  t.radioStatus=[92,110,0,0,0,1]
+  const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
+  await user.click(tile('Connect controller'))
+  await screen.findByText('USB · XInput')
+  await screen.findByText('Battery 92%')
+  t.radioStatus=[128+93,110,0,0,0,1]
+  fireEvent(document,new Event('visibilitychange'))
+  await screen.findByText('Charging · 93%')
+  t.radioStatus=[127,110,0,0,0,1]
+  fireEvent(document,new Event('visibilitychange'))
+  await screen.findByText('Battery unavailable')
+  expect(wrote(t)).toBe(false)
+})
+
+it('follows the hardware to Default without copying or overwriting custom mappings', async()=>{
+  const t=new DemoTransport()
+  t.radioStatus=[93,110,0,0,0,1]
+  const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
+  await user.click(tile('Connect controller'))
+  await screen.findByText('Settings loaded.')
+  await user.selectOptions(screen.getByLabelText('A'),'B')
+  t.cfg[18]=3
+  await screen.findByText(/Read-only factory layout/,{}, {timeout:2400})
+  expect(tile('Default')).toHaveAttribute('aria-pressed','true')
+  expect(screen.getByLabelText('A')).toBeDisabled()
+  expect(screen.getByLabelText('A')).toHaveValue('A')
+  expect(document.querySelector('#map-P1')).toHaveValue('None')
+  await user.click(tile('Profile 1'))
+  expect(screen.getByLabelText('A')).toHaveValue('B')
+  expect(wrote(t)).toBe(false)
+})

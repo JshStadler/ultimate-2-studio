@@ -11,24 +11,30 @@ export function Battery({snap, session, idle}: {snap: Snapshot; session: ConfigS
   const {receiver, firmware, charging, battery} = snap.info
   const [current, setCurrent] = useState({charging, battery})
   useEffect(() => {
-    if (!receiver || !idle) return
+    if (!idle) return
     let stopped = false
-    const timer = setInterval(async () => {
+    const refresh = async () => {
       if (document.hidden) return
       const info = await session.battery().catch(()=>null)
       if (!stopped) {
-        setCurrent(info && info.firmware === firmware && info.edition === receiver.edition
+        setCurrent(info && info.firmware === firmware && (!receiver || info.edition === receiver.edition)
           ? info : {charging:false, battery:null})
       }
-    }, 30000)
-    return () => { stopped = true; clearInterval(timer) }
+    }
+    // The receiver already reported its paired pad during connection.
+    if (!receiver) void refresh()
+    const timer = setInterval(refresh, 30000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [receiver, idle, session, firmware])
   const pct = current.battery
   return <div className="battery" data-low={pct != null && pct <= 20}>
     <span>{receiver ? '2.4 GHz' : 'USB'} · XInput</span>
-    {receiver ? <>
-      <span className="cell" aria-hidden="true"><i style={{width:(pct ?? 0)+'%'}} /></span>
-      <strong>{pct == null ? 'Battery unavailable' : (current.charging?'Charging · ':'Battery ')+pct+'%'}</strong>
-    </> : <span title="Use the 2.4 GHz receiver in XInput mode to see battery level">Battery via receiver only</span>}
+    <span className="cell" aria-hidden="true"><i style={{width:(pct ?? 0)+'%'}} /></span>
+    <strong>{pct == null ? 'Battery unavailable' : (current.charging?'Charging · ':'Battery ')+pct+'%'}</strong>
   </div>
 }
