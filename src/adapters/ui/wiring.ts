@@ -25,6 +25,7 @@ export function browserWiring(nav: Navigator = navigator, opts: Partial<LinkOpts
     openDemo() {
       const t = new DemoTransport()
       t.cfg.set([0xa2,1,20],505)
+      t.cfg.set([0xd5,0,0],1257)
       t.pending.set(t.cfg)
       return { session: new ConfigSession(t, t, opts), demo: true }
     },

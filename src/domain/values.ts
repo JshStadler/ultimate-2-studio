@@ -39,6 +39,8 @@ export function changeProblem(path: string, value: unknown): string | null {
     // código unknown lido do controle volta como hex e tem q continuar valendo
     return KEY_NAMES.has(value as string) || /^0x[0-9a-f]{8}$/.test(value as string) ? null : `${path}: unknown function`
   }
+  if (field==='led_hotwheel/speed') return inRange(value,15) && value!==0 ? null : 'Wheel speed must be 1 to 15'
+  if (/^led_single\/colors\/\d+$/.test(field)) return /^#[0-9a-f]{6}$/i.test(value as string) ? null : 'Expected RGB colour'
   if (/^led_\w+\/(bg_)?color$/.test(field)) return /^#[0-9a-f]{6}$/i.test(value as string) ? null : `${path}: expected colour #rrggbb`
   return null
 }

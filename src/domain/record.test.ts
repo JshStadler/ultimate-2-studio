@@ -288,3 +288,30 @@ describe('recordProblem', () => {
     expect(recordProblem(record.slice(0, 100), base)).toMatch(/1592/)
   })
 })
+
+it('isolates Default tuning from slot data and preserves foreign padding',()=>{
+  const b=new Uint8Array(CFG_SIZE)
+  b[16]=3
+  b.set([0xa2,7,20],505)
+  expect(decode(b).defaults).toBeUndefined()
+  b.set([0xd5,0,0],1257)
+  b[547]=0x87
+  const doc=decode(b)
+  const d=doc.defaults
+  if(!d)throw Error('Default fields missing')
+  expect(d.mapping.B).toBeUndefined()
+  d.mapping.A='B'
+  d.mapping.Up='Y'
+  d.mapping.Right='LT'
+  d.left=1
+  d.right=127
+  const out=encode(doc,b)
+  expect(out.problems).toEqual([])
+  expect(decode(out.record)).toMatchObject({defaults:d})
+  const different=Array.from(b.keys()).filter(i=>i>=16 && b[i]!==out.record[i])
+  expect(different).toEqual([546,866,919,1258,1259])
+  expect(recordProblem(out.record,b)).toBeNull()
+  d.right=128
+  d.mapping.B='X'
+  expect(encode(doc,b).problems).toHaveLength(2)
+})

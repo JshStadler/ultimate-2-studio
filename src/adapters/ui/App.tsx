@@ -81,7 +81,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
   const [session, setSession] = useState<ConfigSession | null>(null)
   const [extras,setExtras]=useState<number[] | null>(null)
   const [auto,setAuto]=useState(autoApply)
-  const [preview,setPreview]=useState(false)
+  const [battery,setBattery]=useState<number|null>(null)
   const [reading, setReading] = useState(0)
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
@@ -124,7 +124,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
       throw new Error('This version supports Ultimate 2 Wireless v1.10 in XInput mode with USB or receiver v1.06.')
     }
     setExtras(null)
-    setPreview(false)
+    setBattery(null)
     setPanel('buttons')
     setSession(opened.session)
     dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Settings loaded.' })
@@ -206,7 +206,9 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
     return ()=>clearTimeout(timer)
   },[readyToSave,s.doc,s.theme])
   const brightness=doc?.lights?.brightness ?? 0
-  const pulsing=!!(preview && panel==='leds' && brightness && doc?.lights?.warning)
+  const threshold=doc?.lights?.warning ?? 0
+  const pct=s.demo ? 18 : battery
+  const pulsing=!!(brightness && pct!=null && pct>0 && pct<=threshold)
 
   // staged só existe na tela, recarregar ou fechar a aba perde tudo
   useEffect(() => {
@@ -258,7 +260,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
           <div className="workspace">
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
-              {!s.demo && session && <Battery key={reading} session={session} snap={snap} idle={s.phase==='ready'} />}
+              {!s.demo && session && <Battery onReading={setBattery} threshold={doc.lights?.warning ?? 20} key={reading} session={session} snap={snap} idle={s.phase==='ready'} />}
               <p className="sub">{`Active profile · ${activeProfile(snap.record.toDoc())}`}</p>
               <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} />
               <p className="hint">{s.demo ? 'Select a control on the diagram to see it light up.' : 'Press a controller button to see it light up.'}</p>
@@ -274,10 +276,10 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
             </div>
             {panel==='leds' ? <div className="edithead"><h2>Lighting</h2><p>Home, profile lights and the ring effect apply to all profiles.</p></div> : s.profile===3 ? (
               <div className="edithead"><h2>Default</h2>
-                <p>Choose a custom profile to tune sticks or triggers. Home and profile lights are shared.</p>
+                <p>{doc.defaults?'Buttons and stick deadzones are saved separately from Profiles 1–3.':'Home and profile lights are shared across profiles.'}</p>
               </div>
             ) : <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>}
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} auto={auto} preview={preview} setPreview={setPreview} extras={extras} accessExtras={accessExtras} />
+            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} auto={auto} extras={extras} accessExtras={accessExtras} />
             </div>
           </div>
         )}

@@ -18,6 +18,10 @@ export const KEYCODES: Readonly<Record<number, string>> = {
   0x08000001: 'RS_Up', 0x08000002: 'RS_Down', 0x08000004: 'RS_Left', 0x08000008: 'RS_Right',
   0x08000010: 'LS_Up', 0x08000020: 'LS_Down', 0x08000040: 'LS_Left', 0x08000080: 'LS_Right',
 }
+// Two alignment bytes per macro descriptor, skipping the second header.
+// The firmware overlays only the 16 ordinary XInput keys in Default.
+export const DEFAULT_KEYS = [...BUTTONS.slice(0,12), ...BUTTONS.slice(14,18)]
+const defaultOffset = (i:number) => 546 + 216*Math.floor(i/8) + 52*(Math.floor(i/2)%4) + i%2
 export const FEATURES: Readonly<Record<number, string>> = {
   0x1: 'invert_LS_X', 0x2: 'invert_LS_Y', 0x4: 'invert_RS_X', 0x8: 'invert_RS_Y',
   0x10: 'swap_sticks', 0x80: 'swap_triggers', 0x100: 'swap_LS_dpad', 0x8000: 'trigger_rumble',
@@ -182,6 +186,16 @@ export function decode(buf: Uint8Array): ConfigDoc {
   const marker = buf[505] as number
   if (marker >= 0xa0 && marker <= 0xa8 && packed <= 100 && warning <= 99) {
     out.lights = {brightness: packed, timeout: marker & 15, warning}
+    const left=buf[1258] as number, right=buf[1259] as number
+    if(buf[1257]===0xd5 && left<=127 && right<=127 && out.gamepad_mode===3) {
+      const mapping:Record<string,string>={}
+      DEFAULT_KEYS.forEach((key,i)=>{
+        const b=buf[defaultOffset(i)] as number
+        if(b===0 || b===255) mapping[key]=key
+        else if(b>=0xb0 && b<0xc0) mapping[key]=KEYCODES[1<<(b-0xb0)] as string
+      })
+      out.defaults={left,right,mapping}
+    }
   } else if (marker === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
     out.lights = {brightness: packed & 15, timeout: packed >> 4, warning}
   }
@@ -220,6 +234,28 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else putField(record, off, kind, next.value)
       changed.push(name)
     }
+  }
+  const defaults=(doc as ConfigDoc | null)?.defaults
+  if(cur.defaults && defaults){
+    const saved=cur.defaults
+    for(const k of ['left','right'] as const){
+      const v=defaults[k]
+      if(!Number.isInteger(v) || v<0 || v>127) problems.push('Default stick range is 0 to 127')
+      else if(v!==saved[k]){
+        record[k==='left'?1258:1259]=v
+        changed.push('defaults/'+k)
+      }
+    }
+    DEFAULT_KEYS.forEach((key,i)=>{
+      const v=defaults.mapping?.[key]
+      if(v===saved.mapping[key]) return
+      const bit=Array.from({length:16},(_,j)=>KEYCODES[1<<j]).indexOf(v)
+      if(!saved.mapping[key] || !v || bit<0) problems.push('Unsupported Default mapping for '+key)
+      else{
+        record[defaultOffset(i)]=v===key ? 0 : 0xb0+bit
+        changed.push('defaults/mapping/'+key)
+      }
+    })
   }
   const lights = (doc as ConfigDoc | null)?.lights
   if (cur.lights && lights) {

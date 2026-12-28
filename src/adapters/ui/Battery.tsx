@@ -7,7 +7,7 @@ export function supports(s: Snapshot) {
     (devicePid === 0x6012 || (devicePid === 0x6013 && receiver?.firmware === 106))
 }
 
-export function Battery({snap, session, idle}: {snap: Snapshot; session: ConfigSession; idle: boolean}) {
+export function Battery({snap, session, idle, onReading, threshold=20}: {onReading?:(v:number|null)=>void; threshold?:number; snap: Snapshot; session: ConfigSession; idle: boolean}) {
   const {receiver, firmware, charging, battery} = snap.info
   const [current, setCurrent] = useState({charging, battery})
   useEffect(() => {
@@ -32,7 +32,8 @@ export function Battery({snap, session, idle}: {snap: Snapshot; session: ConfigS
     }
   }, [receiver, idle, session, firmware])
   const pct = current.battery
-  return <div className="battery" data-low={pct != null && pct <= 20}>
+  useEffect(()=>{onReading?.(pct ?? null)},[pct,onReading])
+  return <div className="battery" data-low={pct != null && pct>0 && pct <= threshold}>
     <span>{receiver ? '2.4 GHz' : 'USB'} · XInput</span>
     <span className="cell" aria-hidden="true"><i style={{width:(pct ?? 0)+'%'}} /></span>
     <strong>{pct == null ? 'Battery unavailable' : (current.charging?'Charging · ':'Battery ')+pct+'%'}</strong>

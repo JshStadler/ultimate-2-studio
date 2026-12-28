@@ -137,7 +137,6 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
 .app[data-pulse=up] .home-glow {animation-name:home-rise !important}
 @keyframes home-breathe {0%,100%{opacity:var(--home)}50%{opacity:.06}}
 @keyframes home-rise {0%,100%{opacity:var(--home)}50%{opacity:1}}
-.pulse-button[aria-pressed=true] {color:var(--accent-text);background:var(--accent-soft)}
 
 .editing .tiles.profile-tools {grid-template-columns:repeat(4,minmax(0,1fr))}
 .profiles .lighting-tab {color:var(--accent-text);border-color:var(--line)}
@@ -146,3 +145,7 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
   .profiles button {font-size:clamp(.67rem,3vw,.83rem);padding:0;gap:2px;min-width:0}
   .profiles .dot {margin-left:1px;width:5px;height:5px}
 }
+
+.pixels {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem}
+.runtime .pixels label {display:grid; justify-items:center; gap:.25rem; font-size:.8rem}
+.runtime .pixels input {width:100%; min-width:0; height:2rem; cursor:pointer}

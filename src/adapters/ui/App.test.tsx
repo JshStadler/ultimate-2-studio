@@ -683,7 +683,7 @@ it('follows the hardware to Default without copying or overwriting custom mappin
   await screen.findByText('Settings loaded.')
   await user.selectOptions(screen.getByLabelText('A'),'B')
   t.cfg[18]=3
-  await screen.findByText(/Factory reference only/,{}, {timeout:2400})
+  await screen.findByText(/To edit PR/,{}, {timeout:2400})
   expect(tile('Default')).toHaveAttribute('aria-pressed','true')
   expect(screen.getByLabelText('A')).toBeDisabled()
   expect(screen.getByLabelText('A')).toHaveValue('A')
@@ -704,7 +704,6 @@ it('edits Default only after confirmation and keeps global lighting available',a
   const {user}=setup({openReal:async()=>({session,demo:false})},t)
   await user.click(tile('Connect controller'))
   await screen.findByText('Settings loaded.')
-  await user.click(tile('Read Default shortcuts'))
   await screen.findByText('Default mappings loaded.')
   await user.selectOptions(screen.getByLabelText('New assignment'),'8192')
   const ask=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)

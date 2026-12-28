@@ -1,8 +1,9 @@
 // Edição staged do perfil escolhido, um painel por categoria: nada aqui fala com o controle, só despacha pro reducer.
+import { useState } from 'react'
 import type { CSSProperties, Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
-import { KEYCODES, defaultSlot } from '../../domain/record'
+import { DEFAULT_KEYS, KEYCODES, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -28,8 +29,6 @@ const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2:
 const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
 interface Props extends ExtrasProps {
-  preview:boolean
-  setPreview:(v:boolean)=>void
   state: State
   dispatch: Dispatch<Action>
   panel: PanelKey
@@ -37,7 +36,7 @@ interface Props extends ExtrasProps {
   changed: ReadonlySet<string>
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, extras, accessExtras, auto, preview, setPreview }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, extras, accessExtras, auto }: Props) {
   const doc = state.doc as ConfigDoc
   const wide = doc.lights && state.snap?.record.toBytes()[505] !== 0xd2
   const factory = state.profile === 3
@@ -45,7 +44,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
   const reference = defaultSlot(doc,n,"").slots[n]
   const live = factory && doc.cur_slot===3 ? extras : null
   if (live) live.forEach((raw,i)=>{ reference.mapping['P'+(i+1)] = assignment(raw,i) })
-  const slot = factory ? reference : doc.slots[n]
+  const slot = factory ? {...reference,mapping:{...reference.mapping,...doc.defaults?.mapping}} : doc.slots[n]
   const edit = (fn: (s: Slot) => void) => { if (!factory) dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) }) }
   const ctx: Ctx = { slot, edit, dirty: (path) => !factory && changed.has(`slots/${n}/${path}`) }
   const title = (PANELS.find(([k]) => k === panel) as [PanelKey, string])[1]
@@ -58,10 +57,12 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} defaults={live ? defaultSlot(doc,n,'').slots[n].mapping : reference.mapping} readOnly={factory} />,
+    buttons: () => <Buttons {...ctx} defaultKeys={factory ? doc.defaults?.mapping : undefined}
+      assign={(key,value)=>dispatch({type:'edit',fn:d=>{if(d.defaults)d.defaults.mapping[key]=value}})}
+      modified={key=>changed.has('defaults/mapping/'+key)} defaults={live ? defaultSlot(doc,n,'').slots[n].mapping : reference.mapping} readOnly={factory} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
-    leds: () => <Leds {...ctx} />,
+    leds: () => null,
     profile: () => <Profile {...ctx} state={state} />,
   }
 
@@ -106,16 +107,20 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
               </div>
             })}
             {doc.lights.warning>0 && doc.lights.brightness>0 && <p className="hint">On battery power, the Home ring pulses at {doc.lights.warning}% or below.</p>}
-            <button className="pulse-button" type="button" aria-pressed={preview && !!doc.lights.brightness && !!doc.lights.warning}
-              disabled={!doc.lights.brightness || !doc.lights.warning} onClick={()=>setPreview(!preview)}>
-              {preview && doc.lights.brightness && doc.lights.warning?'Stop pulse':'Simulate warning'}</button>
-            <p className="hint">The simulation lights the diagram and brightness indicator only. Reconnect Bluetooth to load saved changes.</p>
+            <p className="hint">The preview follows the reported battery level, even on USB. Reconnect Bluetooth to load saved changes.</p>
           </fieldset>
         )}
         {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
-        {panel==='leds' && !factory && slot.flag==='enabled' && <h3 className="custom-note">{profileLabel(n)} · Dynamic colors</h3>}
+        {panel==='leds' && <RingColors doc={doc} start={n} dispatch={dispatch} changed={changed} theme={state.theme}/>}
+        {factory && panel==='buttons' && doc.defaults && <p className="custom-note">Default · USB and receiver XInput. Home and Star stay fixed. Bluetooth uses the factory layout for these 16 buttons.</p>}
         {slot.flag !== 'enabled' && panel!=='leds' && empty}
-        {factory && panel==='sticks' && <p className="hint">On the receiver extension firmware both Default sticks use zero inner deadzone and full range (0–128).</p>}
+        {factory && panel==='sticks' && (doc.defaults ? <fieldset className="card runtime">
+          <legend>Default · Inner deadzones</legend>
+          {(['left','right'] as const).map(k=><Slider key={k} label={k==='left'?'Left deadzone':'Right deadzone'} id={'default-'+k}
+            max={127} value={doc.defaults?.[k] ?? 0} changed={changed.has('defaults/'+k)}
+            onChange={v=>dispatch({type:'edit',fn:d=>{if(d.defaults)d.defaults[k]=v}})}/>)}
+          <p className="hint">0 gives full sensitivity. Increase until drift stops. The outer limit stays at 128.</p>
+        </fieldset> : <p className="hint">Adjustable Default deadzones require newer custom firmware. Profiles 1–3 have separate stick settings.</p>)}
         {factory && panel!=='buttons' && panel!=='profile'
           ? (panel==='leds' || panel==='sticks' ? null : <p className="hint">The controller only reports these settings for Profiles 1–3.</p>)
           : (slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
@@ -132,7 +137,7 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-function Buttons({ slot, edit, dirty, defaults, readOnly }: Ctx & {defaults: Slot['mapping']; readOnly: boolean}) {
+function Buttons({ slot, edit, dirty, defaults, readOnly,defaultKeys,assign,modified }: Ctx & {defaultKeys:Record<string,string>|undefined; assign:(key:string,value:string)=>void; modified:(key:string)=>boolean; defaults: Slot['mapping']; readOnly: boolean}) {
   return (
     <div className="groups">
       {GROUPS.map(([group, buttons]) => (
@@ -141,12 +146,13 @@ function Buttons({ slot, edit, dirty, defaults, readOnly }: Ctx & {defaults: Slo
           {buttons.map((b) => {
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
+            const ordinary = !!defaultKeys?.[b]
             return (
-              <div key={b} className="remap" data-custom={value!=='Unassigned' && value!==defaults[b] || undefined} title={value!=='Unassigned' && value!==defaults[b] ? 'Default · '+defaults[b] : undefined} translate="no" {...mark(dirty(`mapping/${b}`))}>
+              <div key={b} className="remap" data-custom={value!=='Unassigned' && value!==defaults[b] || undefined} title={value!=='Unassigned' && value!==defaults[b] ? 'Default · '+defaults[b] : undefined} translate="no" {...mark(ordinary?modified(b):dirty(`mapping/${b}`))}>
                 <label htmlFor={`map-${b}`} className="key">{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
                 <span className="to" aria-hidden="true">{ICONS.arrow}</span>
-                <select disabled={readOnly} id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
-                  {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
+                <select disabled={readOnly && !ordinary} id={`map-${b}`} value={value} onChange={(e) => ordinary ? assign(b,e.target.value) : edit((s) => void (s.mapping[b] = e.target.value))}>
+                  {(ordinary ? DEFAULT_KEYS : KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
                 </select>
               </div>
             )
@@ -268,32 +274,72 @@ function RingEffect({theme,onTheme}: {theme:number|null; onTheme:(t:number)=>voi
             </label>
           ))}
         </div>
-        <p className="hint">This effect is shared. Dynamic colors are saved separately for each custom profile.</p>
+        <p className="hint">The effect applies to all profiles. Colors and speed belong to Profiles 1–3. Default uses built-in colors.</p>
       </fieldset>
   )
 }
 
-function Leds({ slot, edit, dirty }: Ctx) {
-  const { color, bg_color: bg } = slot.led_dynamic
+function RingColors({doc,start,theme,changed,dispatch}:{doc:ConfigDoc;start:number;theme:number|null;changed:ReadonlySet<string>;dispatch:Dispatch<Action>}) {
+  const [pick,setPick]=useState(start)
+  const enabled=doc.slots.flatMap((s,i)=>s.flag==='enabled'?[i]:[])
+  const i=enabled.includes(pick)?pick:enabled[0]
+  if(i===undefined)return <p className="hint">Create a custom profile to edit RGB colors.</p>
+  const n=profileIndex(i)
+  return <>
+    <fieldset className="card runtime">
+      <legend>RGB colors</legend>
+      <label>Edit colors for<select value={n} onChange={e=>setPick(+e.target.value)}>
+        {enabled.map(j=><option key={j} value={j}>{profileLabel(profileIndex(j))}</option>)}
+      </select></label>
+      {doc.cur_slot!==n && <p className="hint">Activate {profileLabel(n)} on the controller to see these colors.</p>}
+      {theme===5 && <p className="hint">Rings are off. Choose an effect above to turn them on.</p>}
+    </fieldset>
+    <Leds slot={doc.slots[n]} theme={theme} dirty={path=>changed.has(`slots/${n}/${path}`)}
+      edit={fn=>dispatch({type:'edit',fn:d=>fn(d.slots[n])})}/>
+  </>
+}
+
+function Leds({ slot, edit, dirty,theme }: Ctx & {theme:number|null}) {
+  if(theme===4) {
+    const colors=slot.led_single.colors
+    const paint=(color:string,index?:number)=>edit(s=>{
+      s.led_single.flag='enabled'
+      if(index===undefined)s.led_single.colors.fill(color)
+      else s.led_single.colors[index]=color
+    })
+    return <fieldset className="card runtime">
+      <legend>Custom · 24 LEDs</legend>
+      <label>Set all colors<input type="color" value={colors[0]} onChange={e=>paint(e.target.value)}/></label>
+      <div className="pixels">{colors.map((c,j)=><label key={j} {...mark(dirty('led_single/colors/'+j))}>
+        {j+1}<input aria-label={'LED '+(j+1)} type="color" value={c} onChange={e=>paint(e.target.value,j)}/>
+      </label>)}</div>
+    </fieldset>
+  }
+  const effect=theme===3?'led_hotwheel':'led_dynamic'
+  const paint=(key:ColorKey,c:string)=>edit(s=>{s[effect].flag='enabled';s[effect][key]=c})
+  const { color, bg_color: bg } = slot[effect]
   const fields: [ColorKey, string][] = [['color', 'Effect colour'], ['bg_color', 'Background colour']]
   return (
     <div className="cards">
 
       <div className="card">
-        <h3>Dynamic</h3>
+        <h3>{theme===3?'Wheel':'Dynamic'}</h3>
+        {theme===3 && <label>Wheel speed<select value={slot.led_hotwheel.speed} onChange={e=>edit(s=>{s.led_hotwheel.flag='enabled';s.led_hotwheel.speed=+e.target.value})}>
+          {Array.from({length:15},(_,j)=><option key={j} value={j+1}>{j+1}</option>)}
+        </select></label>}
         <div className="led-preview" aria-hidden="true" style={{ '--c': color, '--bg': bg } as CSSProperties}><span /><span /></div>
       </div>
       <div className="card">
         {fields.map(([key, label]) => (
-          <div key={key} className="color" {...mark(dirty(`led_dynamic/${key}`))}>
+          <div key={key} className="color" {...mark(dirty(`${effect}/${key}`))}>
             <label htmlFor={`led-${key}`}>{label}</label>
             <div className="color-row">
-              <input id={`led-${key}`} type="color" value={slot.led_dynamic[key]} onChange={(e) => edit((s) => void (s.led_dynamic[key] = e.target.value))} />
-              <code translate="no">{slot.led_dynamic[key]}</code>
+              <input id={`led-${key}`} type="color" value={slot[effect][key]} onChange={(e) => paint(key,e.target.value)} />
+              <code translate="no">{slot[effect][key]}</code>
             </div>
             <div className="presets">
               {PRESETS.map((c) => (
-                <button key={c} type="button" aria-label={`${label}: ${c}`} style={{ background: c }} onClick={() => edit((s) => void (s.led_dynamic[key] = c))} />
+                <button key={c} type="button" aria-label={`${label}: ${c}`} style={{ background: c }} onClick={() => paint(key,c)} />
               ))}
             </div>
           </div>
