@@ -18,3 +18,5 @@ The landing page previews a silent warning at 20% battery and exports a JSON pre
 
 Use Node 24 and npm. Run `npm ci`, `npm run build`, `npm run lint` and `npm test`. For the browser tests install Chromium with `npx playwright install chromium`, then run `npm run e2e` after the build. Set EDGE_TEST=1 to use installed Edge. The production site is the contents of dist served from docs on main. The Vite base path is /ultimate-2-studio/.
 
+
+For an Android button test, open the landing page and press any button in a browser with standard Gamepad API mapping. Press the button you assigned and then its paddle. The same last input should be displayed for both. WebHID access is unnecessary for this test. The [shared-profile preview](https://jshstadler.github.io/ultimate-2-studio/?profiles=shared) preselects Bluetooth mirroring in the exported file.

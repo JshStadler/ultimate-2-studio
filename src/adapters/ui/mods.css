@@ -24,3 +24,7 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
 .credit {padding:20px 0}
 @media(max-width:760px){.modbox{grid-template-columns:1fr;margin-top:24px}.simulation{gap:10px;padding:14px}.modbox label{font-size:.89rem}}
 .modbox input[type=range] { --p:0%; }
+.padtest {margin:18px auto 0;max-width:410px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;color:var(--muted);font-size:.9rem}
+.padtest strong {color:var(--accent-text)}
+.padtest b {color:var(--fg)}
+.padtest p {font-size:.82rem;line-height:1.45}

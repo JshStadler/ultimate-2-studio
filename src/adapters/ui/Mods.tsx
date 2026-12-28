@@ -3,7 +3,7 @@ import './mods.css'
 
 export function Mods() {
   const [percent, setPercent] = useState(20)
-  const [mirror, setMirror] = useState(false)
+  const [mirror, setMirror] = useState(() => new URLSearchParams(location.search).get('profiles') === 'shared')
   const [level, setLevel] = useState(18)
   const active = level <= percent
   const config = { format: 'u2w-1.10-v1', lowBatteryPercent: percent, bluetoothProfiles: mirror }

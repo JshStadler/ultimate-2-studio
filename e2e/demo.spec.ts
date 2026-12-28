@@ -79,5 +79,6 @@ test('gamepad com o A apertado acende o A no desenho da tela inicial', async ({ 
   })
   await page.goto('./')
   await expect(page.locator('svg.pad [data-part="A"]')).toHaveClass(LIT)
+  await expect(page.locator('.padtest strong')).toHaveText('A')
   await expect(page.locator('svg.pad [data-part="B"]')).not.toHaveClass(LIT)
 })

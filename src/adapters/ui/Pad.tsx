@@ -141,12 +141,21 @@ export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
 export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDrain, 'onInput'>; demo?: boolean; onJump?: (c: Callout) => void }) {
   const [input, setInput] = useState(IDLE)
+  const [lastKey, setLastKey] = useState({text:'',count:0})
+  const showTest = !onJump
   const [held, setHeld] = useState<Part | null>(null)
 
   useEffect(() => {
     let frame = 0
     let next = IDLE
+    let previous = ''
     const off = source.onInput((i) => {
+      if (showTest) {
+        const pressed = [...i.pressed, ...(i.lt > 0.5 ? ['LT'] : []), ...(i.rt > 0.5 ? ['RT'] : [])]
+        const key = pressed.join(' + ')
+        if (key && !previous) setLastKey(last => ({text:key,count:last.count+1}))
+        previous = key
+      }
       next = i
       frame ||= requestAnimationFrame(() => {
         frame = 0
@@ -157,7 +166,14 @@ export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDr
       off()
       cancelAnimationFrame(frame)
     }
-  }, [source])
+  }, [source, showTest])
 
-  return <Pad onJump={onJump} input={input} held={held} onPress={demo ? setHeld : undefined} />
+  return <>
+    <Pad onJump={onJump} input={input} held={held} onPress={demo ? setHeld : undefined} />
+    {!onJump && <div className="padtest">
+      <b>Live button test</b>
+      {lastKey.count ? <span>Press {lastKey.count} &middot; <strong>{lastKey.text}</strong></span> : <span>Press a button to start</span>}
+      <p>Press and release a button, then its mapped paddle. Check that the count increases twice with the same label. Requires a standard gamepad layout.</p>
+    </div>}
+  </>
 }
