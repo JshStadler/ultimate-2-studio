@@ -24,6 +24,7 @@ export class DemoTransport implements ReportChannel, InputDrain {
   pending: Uint8Array
   firmware = 110
   beta = 0
+  radioStatus: number[] | null = null
   reportPid = 0x6012
   theme = 2
   drop = 0
@@ -73,7 +74,9 @@ export class DemoTransport implements ReportChannel, InputDrain {
       return
     }
     if (this.silent.has(cmd) || !this.running) return
-    if (cmd === CMD_INFO) {
+    if (cmd === 0x121 && this.radioStatus) {
+      this.reply(cmd, Uint8Array.from(this.radioStatus))
+    } else if (cmd === CMD_INFO) {
       const body = new Uint8Array(8)
       const b = new DataView(body.buffer)
       b.setUint16(0, this.firmware, true)

@@ -6,26 +6,40 @@ export function Mods() {
   const [mirror, setMirror] = useState(() => new URLSearchParams(location.search).get('profiles') === 'shared')
   const [level, setLevel] = useState(18)
   const active = level <= percent
+  const [play, setPlay] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  function preview() {
+    if (active && play) setPlay(false)
+    else {
+      if (!active) setLevel(percent)
+      setPlay(true)
+    }
+  }
   const config = { format: 'u2w-1.10-v1', lowBatteryPercent: percent, bluetoothProfiles: mirror }
   return <>
     <section className="modbox" aria-labelledby="lab">
       <div className="modcopy">
-        <p className="eyebrow">Custom firmware · offline preset</p>
-        <h2 id="lab">Wireless settings</h2>
-        <p>Preview a silent Home ring warning and export settings for the separate, experimental edition 1 builder. This file cannot change the controller on its own.</p>
-        <div className="simulation">
-          <span className={'halo'+(active?' breathing':'')} aria-hidden="true" />
-          <div><label htmlFor="level">Simulated battery · {level}%</label>
-          <input type="range" id="level" min="1" max="100" value={level} onChange={e=>setLevel(+e.target.value)} /></div>
-          <b>{active?'Pulsing':'Steady'}</b>
-        </div>
+        <p className="eyebrow">Preview only · custom firmware</p>
+        <h2 id="lab">Home ring warning</h2>
+        <p>At {percent}% or below the Home ring pulses silently. This preview runs on screen. It won’t change the battery level or the controller light.</p>
+        <details className="builder">
+          <summary>Firmware builder options</summary>
+          <div className="modtools">
+            <p>For the separate edition 1 firmware builder. The JSON file sets options for your next build. Applying it requires rebuilding and flashing the controller.</p>
+            <label htmlFor="threshold">Warn at or below <strong>{percent}%</strong></label>
+            <input id="threshold" type="range" min="5" max="40" step="5" value={percent} onChange={e=>setPercent(+e.target.value)} />
+            <label className="blechoice"><input type="checkbox" checked={mirror} onChange={e=>setMirror(e.target.checked)} />Share PC profiles over Bluetooth</label>
+            <a download="u2w-preset.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(config,null,2))}>Export build settings (.json) ↓</a>
+          </div>
+        </details>
       </div>
-      <div className="modtools">
-        <label htmlFor="threshold">Warn at or below <strong>{percent}%</strong></label>
-        <input id="threshold" type="range" min="5" max="40" step="5" value={percent} onChange={e=>setPercent(+e.target.value)} />
-        <label className="blechoice"><input type="checkbox" checked={mirror} onChange={e=>setMirror(e.target.checked)} />Use PC button profiles over Bluetooth</label>
-        <p>Off by default. This untested build option aims to cycle PC profiles with the profile button. It excludes macros.</p>
-        <a download="u2w-preset.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(config,null,2))}>Download preset ↓</a>
+      <div className="sample">
+        <div className="simulation">
+          <span className={'halo'+(active && play?' breathing':'')} aria-hidden="true" />
+          <div><label htmlFor="level">Simulated battery · {level}%</label>
+          <input type="range" id="level" min="1" max="100" value={level} onChange={e=>{const n=+e.target.value;setLevel(n);if(n<=percent)setPlay(true)}} /></div>
+          <b>{active ? play?'Pulsing':'Paused' : 'Steady'}</b>
+        </div>
+        <button type="button" onClick={preview}>{active && play?'Pause pulse':'Play pulse'}</button>
       </div>
     </section>
     <details className="shortcuts">

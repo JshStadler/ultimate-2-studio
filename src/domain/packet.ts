@@ -16,6 +16,7 @@ export const CMD_COMMIT = 6
 export const CMD_REPORT = 7
 export const CMD_SET_THEME = 0x40
 export const CMD_GET_THEME = 0x41
+export const CMD_RECEIVER_STATUS = 0x121
 export const CMD_INFO = 0x0100
 // sub-comando do CMD_COMMIT q grava o registro na flash
 export const COMMIT_KEY = 0x123
@@ -72,7 +73,30 @@ export function parseReply(report: Uint8Array, cmd: number): Reply | null {
   return { length, data: report.slice(18, 18 + length) }
 }
 
+export interface RadioInfo {
+  battery: number | null
+  charging: boolean
+  firmware: number
+  beta: number
+  edition: number
+}
+
+export function radioInfo(data: Uint8Array): RadioInfo | null {
+  if (data.length !== 6) return null
+  const raw = data[0] as number
+  const percent = raw & 127
+  return {
+    battery: percent > 0 && percent <= 100 ? percent : null,
+    charging: (raw & 128) !== 0,
+    firmware: new DataView(data.buffer, data.byteOffset, data.byteLength).getUint16(1, true),
+    beta: data[3] as number, edition: data[5] as number,
+  }
+}
+
 export interface ControllerInfo {
+  receiver?: { firmware: number; edition: number }
+  battery?: number | null
+  charging?: boolean
   firmware: number
   beta: number
   devicePid: number

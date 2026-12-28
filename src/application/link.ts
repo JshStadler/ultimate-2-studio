@@ -1,6 +1,6 @@
 // Porta do ultimate2/device.py em cima de um ReportChannel: info, tema de LED, leitura e escrita do
 // registro em pedaços de 45 bytes com retry e commit na flash.
-import { CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE, COMMIT_KEY, buildRequest, parseInfo, parseReply } from '../domain/packet'
+import { CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE, COMMIT_KEY, CMD_RECEIVER_STATUS, radioInfo, buildRequest, parseInfo, parseReply } from '../domain/packet'
 import type { ControllerInfo, Reply, RequestOpts } from '../domain/packet'
 import type { ReportChannel } from './ports'
 
@@ -39,6 +39,14 @@ export class ControllerLink {
       }
       const off = this.t.onReport((r) => {
         if (parseReply(r, cmd)) {
+          // The receiver may answer a retry late. Match each real profile chunk to its offset.
+          if (this.t.kind === 'webhid' && (cmd === CMD_READ || cmd === CMD_WRITE)) {
+            const v = new DataView(r.buffer, r.byteOffset, r.byteLength)
+            const size = v.getUint16(6, true)
+            if (v.getUint32(14, true) !== req.offset || size > CHUNK) return
+            if (cmd === CMD_READ && (size > (req.length ?? 0) || size + 18 > r.length)) return
+            if (cmd === CMD_WRITE && size !== req.data?.length) return
+          }
           finish()
           resolve(r)
         }
@@ -61,7 +69,18 @@ export class ControllerLink {
 
   async info(): Promise<ControllerInfo | null> {
     const r = await this.exchange(CMD_INFO, { withCrc: false })
-    return r && parseInfo(r)
+    if (!r || r.length < 24) return null
+    const info = parseInfo(r)
+    if (info.devicePid !== 0x6013) return info
+    const pad = await this.battery()
+    if (!pad) throw new Error('Receiver found. Power on the controller with Home + X and try again.')
+    return { devicePid: info.devicePid, receiver: {firmware: info.firmware, edition: pad.edition},
+      firmware: pad.firmware, beta: pad.beta, battery: pad.battery, charging: pad.charging }
+  }
+
+  async battery() {
+    const r = await this.call(CMD_RECEIVER_STATUS, { length: 6, withCrc: false }, 1000)
+    return r ? radioInfo(r.data) : null
   }
 
   // liga/desliga os input reports em volta da escrita, como o app

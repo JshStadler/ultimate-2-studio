@@ -52,6 +52,7 @@ export class ConfigSession {
   }
 
   async disconnect(): Promise<void> {
+    if (this.polling) await this.polling.catch(() => null)
     this.drain.stop()
     await this.channel.close()
   }
@@ -60,7 +61,16 @@ export class ConfigSession {
     return this.drain.onInput(cb)
   }
 
+  // A status refresh must finish before a fresh read, write preflight or disconnect.
+  private polling: ReturnType<ControllerLink['battery']> | null = null
+
+  async battery() {
+    if (!this.polling) this.polling = this.link.battery().finally(() => { this.polling = null })
+    return this.polling
+  }
+
   async readConfig(): Promise<Snapshot> {
+    if (this.polling) await this.polling.catch(() => null)
     const info = await this.link.info()
     if (!info) throw new NoAnswerError('o controle não respondeu ao pedido de info')
     const record = ConfigRecord.fromBytes(await this.link.readConfig())

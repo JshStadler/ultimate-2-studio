@@ -13,6 +13,7 @@ import { Review } from './Review'
 import { initial, reducer } from './state'
 import type { Wiring } from './wiring'
 import './styles.css'
+import { Battery, supports } from './Battery'
 import { Mods } from './Mods'
 
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
@@ -44,10 +45,10 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
     <section className="hero">
       <div className="hero-art" translate="no"><LivePad source={wiring} /></div>
       <div className="hero-copy">
-        <p className="eyebrow"><span translate="no">WebHID</span> · USB · No installation</p>
+        <p className="eyebrow"><span translate="no">WebHID</span> · USB &amp; 2.4 GHz</p>
         <h1><span translate="no">8BitDo Ultimate 2</span> Studio</h1>
         <p className="lead">
-          Remap buttons, tune sticks and triggers, and adjust the RGB rings. Connect your Ultimate 2 Wireless directly by USB in XInput mode. Close Ultimate Software first.
+          Remap buttons, tune sticks and triggers, and adjust the RGB rings. Close Ultimate Software, then connect by USB or power on with Home + X for 2.4 GHz. Choose the 8BitDo device in the browser prompt.
         </p>
         {!supported && (
           <p role="alert" id="no-webhid" className="warn">
@@ -76,6 +77,7 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
 export function App({ wiring }: { wiring: Wiring }) {
   const [s, dispatch] = useReducer(reducer, initial)
   const [session, setSession] = useState<ConfigSession | null>(null)
+  const [reading, setReading] = useState(0)
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
   const busy = s.phase === 'busy'
@@ -97,18 +99,21 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   const connect = (demo: boolean) => run('Reading controller settings…', async () => {
     const opened = demo ? wiring.openDemo() : await wiring.openReal()
-    if (!opened) return dispatch({ type: 'failed', text: 'No controller selected. Clique em Connect controller de novo e escolha o 8BitDo na lista.' })
+    if (!opened) return dispatch({ type: 'failed', text: 'No controller selected. Choose the 8BitDo device to open the editor.' })
     const read = await opened.session.connect()
-    if (!opened.demo && (read.info.devicePid !== 0x6012 || read.info.firmware !== 110 || read.record.toDoc().gamepad_mode !== 3)) {
+    if (!opened.demo && !supports(read)) {
       await opened.session.disconnect()
-      throw new Error('This version supports Ultimate 2 Wireless v1.10 in Windows mode. Use USB and check the controller firmware.')
+      throw new Error('This version supports Ultimate 2 Wireless v1.10 in XInput mode with USB or receiver v1.06.')
     }
+    setPanel('buttons')
     setSession(opened.session)
     dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Settings loaded.' })
   })
 
   const reread = () => run('Reading settings again…', async () => {
     const read = await (session as ConfigSession).readConfig()
+    if (!s.demo && !supports(read)) throw new Error('Controller mode changed. Disconnect and reconnect in XInput.')
+    setReading(n=>n+1)
     dispatch({ type: 'loaded', snap: read, demo: s.demo, text: 'Settings reloaded. Local edits discarded.' })
   })
 
@@ -129,7 +134,7 @@ export function App({ wiring }: { wiring: Wiring }) {
     const sess = session as ConfigSession
     if (!s.demo) {
       const current = await sess.readConfig()
-      if (!snap || !current.record.equals(snap.record) || current.theme !== snap.theme || current.info.devicePid !== snap.info.devicePid)
+      if (!snap || !supports(current) || current.info.receiver?.edition !== snap.info.receiver?.edition || !current.record.equals(snap.record) || current.theme !== snap.theme || current.info.devicePid !== snap.info.devicePid)
         throw new Error('Controller settings changed. Reload before saving.')
     }
     const plan = s.plan as Plan
@@ -176,7 +181,7 @@ export function App({ wiring }: { wiring: Wiring }) {
   return (
     <div className="app">
       <a className="skip" href="#conteudo" inert={review}>Skip to content</a>
-      <header className="topbar" inert={review}>
+      <header className="topbar" inert={review || busy}>
         <div className="brand">
           <span className="logo" aria-hidden="true">{ICONS.buttons}</span>
           <span translate="no">8BitDo Ultimate 2</span>
@@ -201,13 +206,15 @@ export function App({ wiring }: { wiring: Wiring }) {
         <p className="demo" inert={review}>{ICONS.flask}<span><strong>Demo ·</strong> Changes stay in this simulation.</span></p>
       )}
 
-      <main id="conteudo" inert={review}>
+      <main id="conteudo" inert={review || busy}>
+        {!snap && s.status?.tone === 'error' && <div className="connection-error">{s.status.text}</div>}
         {!snap ? (
-          <><Landing wiring={wiring} busy={busy} onConnect={connect} /><Mods /></>
+          <><Landing wiring={wiring} busy={busy} onConnect={connect} /></>
         ) : (
-          <>
+          <div className="workspace">
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
+              {!s.demo && session && <Battery key={reading} session={session} snap={snap} idle={s.phase==='ready'} />}
               <p className="sub">{`Active profile · ${activeProfile(snap.record.toDoc())}`}</p>
               <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} />
               <p className="hint">{s.demo ? 'Select a control on the diagram to see it light up.' : 'Press a controller button to see it light up.'}</p>
@@ -216,9 +223,13 @@ export function App({ wiring }: { wiring: Wiring }) {
                 <span>{s.demo ? 'Simulated controller' : 'Connected via WebHID'}</span>
               </p>
             </section>
+            <div className="editing">
+            <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.</p></div>
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
-          </>
+            </div>
+          </div>
         )}
+        <Mods />
       </main>
 
       <footer className="statusbar" inert={review}>
@@ -238,12 +249,12 @@ export function App({ wiring }: { wiring: Wiring }) {
           </section>
         )}
         <div className="statusrow">
-          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status?.text}</p>
+          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{!snap && s.status?.tone === 'error' ? 'Connection failed' : s.status?.text}</p>
           {snap && (
             <div className="session">
               <button type="button" disabled={busy} onClick={backup} title="Download the original 1,592-byte profile record">{ICONS.download}Backup</button>
-              <button type="button" disabled={busy} onClick={reread} title="Reload from the controller and discard edits">{ICONS.reload}Reload</button>
-              <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}Disconnect</button>
+              <button type="button" disabled={busy} onClick={() => { if (!unsaved || window.confirm('Discard your unsaved changes and reload?')) void reread() }} title="Reload from the controller and discard edits">{ICONS.reload}Reload</button>
+              <button type="button" disabled={busy} onClick={() => { if (!unsaved || window.confirm('Disconnect and discard your unsaved changes?')) void disconnect() }}>{ICONS.power}Disconnect</button>
             </div>
           )}
           {snap && <span className="fw">{`firmware ${firmware(snap)}`}</span>}

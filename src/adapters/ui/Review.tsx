@@ -5,7 +5,8 @@ import { themeLabel } from './Editor'
 import { ICONS } from './icons'
 
 const at = (doc: unknown, path: string) => String(path.split('/').reduce((n, k) => (n as Record<string, unknown>)[k], doc))
-const label = (path: string) => path.replace(/^slots\/(\d)\//, (_, i: string) => `Profile ${Number(i) + 1} · `)
+const physical: Record<string,string> = {P1:'PR',P2:'PL',P3:'L4',P4:'R4'}
+const label = (path: string) => path.replace(/^slots\/(\d)\//, (_, i: string) => `Profile ${Number(i) + 1} · `).replace(/mapping\/(P[1234])$/, (_,key:string) => physical[key] as string)
 
 interface Props {
   plan: Plan

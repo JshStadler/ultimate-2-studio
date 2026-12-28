@@ -65,7 +65,7 @@ describe('tela inicial', () => {
   it('cancelar o seletor do Chrome só avisa', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Connect controller' }))
-    expect(await screen.findByText('No controller selected. Clique em Connect controller de novo e escolha o 8BitDo na lista.')).toBeInTheDocument()
+    expect(await screen.findByText('No controller selected. Choose the 8BitDo device to open the editor.')).toBeInTheDocument()
   })
 
   it('controle mudo: pede pra mexer um analógico ou reconectar', async () => {
@@ -562,7 +562,8 @@ describe('acabamento da interface', () => {
 
 it('exports a silent 20% warning by default and previews the selected threshold', async () => {
   const {user,t}=setup()
-  const download=screen.getByRole('link',{name:/Download preset/})
+  await user.click(screen.getByText(/Firmware builder options/))
+  const download=screen.getByRole('link',{name:/Export build settings/})
   const settings=()=>JSON.parse(decodeURIComponent(download.getAttribute('href')?.split(',')[1] ?? ''))
   expect(settings()).toEqual({format:'u2w-1.10-v1',lowBatteryPercent:20,bluetoothProfiles:false})
   const range=screen.getByRole('slider',{name:/Warn at/})
@@ -578,6 +579,7 @@ it('exports a silent 20% warning by default and previews the selected threshold'
 it('declines a dongle session without writing', async () => {
   const t=new DemoTransport()
   t.reportPid=0x6013
+  t.radioStatus=[90,109,0,0,0,1]
   const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
   await user.click(tile('Connect controller'))
   await screen.findByText(/This version supports/)
@@ -585,3 +587,50 @@ it('declines a dongle session without writing', async () => {
   expect(t.running).toBe(false)
 })
 
+
+it('loads the paired pad through a 1.06 receiver, displays battery, and saves a reviewed paddle mapping', async () => {
+  const t=new DemoTransport()
+  t.reportPid=0x6013
+  t.firmware=106
+  t.radioStatus=[76,110,0,0,0,1]
+  const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
+  await user.click(tile('Connect controller'))
+  await screen.findByText('Battery 76%')
+  expect(t.log.some(([cmd,,len])=>cmd===289 && len===6)).toBe(true)
+  expect(screen.getByText('firmware 1.10')).toBeVisible()
+  const key=document.getElementById('map-P1') as HTMLSelectElement
+  await user.selectOptions(key,'A')
+  expect(wrote(t)).toBe(false)
+  await user.click(tile('Review changes'))
+  await user.click(tile('Save to controller'))
+  await screen.findByText('Saved and verified.')
+  expect(decode(t.cfg).slots[0].mapping.P1).toBe('A')
+  expect(wrote(t)).toBe(true)
+})
+
+it('declines a receiver without a connected pad', async () => {
+  const t=new DemoTransport()
+  t.reportPid=0x6013
+  t.firmware=106
+  const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
+  await user.click(tile('Connect controller'))
+  await screen.findByText(/Receiver found/)
+  expect(wrote(t)).toBe(false)
+  expect(t.running).toBe(false)
+})
+
+it('checks the paired device again before saving and rejects changes in receiver data', async () => {
+  const t=new DemoTransport()
+  t.reportPid=0x6013
+  t.firmware=106
+  t.radioStatus=[128+73,110,0,0,0,1]
+  const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
+  await user.click(tile('Connect controller'))
+  await screen.findByText('Charging · 73%')
+  await user.selectOptions(screen.getByLabelText('A'),'B')
+  await user.click(tile('Review changes'))
+  t.radioStatus=[73,110,0,0,0,4]
+  await user.click(tile('Save to controller'))
+  await screen.findByText('Controller settings changed. Reload before saving.')
+  expect(wrote(t)).toBe(false)
+})

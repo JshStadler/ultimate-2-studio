@@ -107,15 +107,15 @@ export interface Callout {
 
 // legendas da tela inicial do app, na mesma altura e apontando pro mesmo lugar
 export const CALLOUTS: Callout[] = [
-  { label: 'LT', side: 'l', y: 13, to: [96, 12], panel: 'triggers', field: 'triggers-left_start' },
-  { label: 'L4', side: 'l', y: 36, to: [142, 21], panel: 'buttons', field: 'map-P3' },
-  { label: 'LB', side: 'l', y: 59, to: [54, 42], panel: 'buttons', field: 'map-LB' },
-  { label: 'Left stick', side: 'l', y: 106, to: [61, 106], panel: 'sticks', field: 'sticks-left_start' },
-  { label: 'D-pad', side: 'l', y: 175, to: [121, 175], panel: 'buttons', field: 'map-Up' },
-  { label: 'RT', side: 'r', y: 13, to: [344, 12], panel: 'triggers', field: 'triggers-right_start' },
-  { label: 'R4', side: 'r', y: 36, to: [298, 21], panel: 'buttons', field: 'map-P4' },
-  { label: 'RB', side: 'r', y: 59, to: [386, 42], panel: 'buttons', field: 'map-RB' },
-  { label: 'Buttons ABXY', side: 'r', y: 104, to: [394, 104], panel: 'buttons', field: 'map-A' },
-  { label: 'Right stick', side: 'r', y: 177, to: [313, 177], panel: 'sticks', field: 'sticks-right_start' },
-  { label: 'Back paddles PL / PR', side: 'r', y: 308, to: [264, 308], panel: 'buttons', field: 'map-P1' },
+  { label: 'LT', side: 'l', y: 21, to: [96, 12], panel: 'triggers', field: 'triggers-left_start' },
+  { label: 'L4', side: 'l', y: 68, to: [142, 21], panel: 'buttons', field: 'map-P3' },
+  { label: 'LB', side: 'l', y: 115, to: [54, 42], panel: 'buttons', field: 'map-LB' },
+  { label: 'Left stick', side: 'l', y: 162, to: [61, 106], panel: 'sticks', field: 'sticks-left_start' },
+  { label: 'D-pad', side: 'l', y: 212, to: [121, 175], panel: 'buttons', field: 'map-Up' },
+  { label: 'RT', side: 'r', y: 21, to: [344, 12], panel: 'triggers', field: 'triggers-right_start' },
+  { label: 'R4', side: 'r', y: 68, to: [298, 21], panel: 'buttons', field: 'map-P4' },
+  { label: 'RB', side: 'r', y: 115, to: [386, 42], panel: 'buttons', field: 'map-RB' },
+  { label: 'Buttons ABXY', side: 'r', y: 162, to: [394, 104], panel: 'buttons', field: 'map-A' },
+  { label: 'Right stick', side: 'r', y: 212, to: [313, 177], panel: 'sticks', field: 'sticks-right_start' },
+  { label: 'Back paddles PL / PR', side: 'r', y: 305, to: [264, 308], panel: 'buttons', field: 'map-P1' },
 ]

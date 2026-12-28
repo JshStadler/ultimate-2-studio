@@ -131,7 +131,7 @@ export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live
         </svg>
         {CALLOUTS.map((c) => {
           const style: CSSProperties = { top: pct(c.y - TOP, TALL), [c.side === 'l' ? 'right' : 'left']: pct(FULL - EDGE, FULL) }
-          return <button key={c.label} type="button" className={`callout ${c.side}`} style={style} onClick={() => onJump(c)}>{c.label}</button>
+          return <button key={c.label} aria-label={c.label.includes('ABXY') || c.label.includes('PL / PR') ? c.label : undefined} type="button" className={`callout ${c.side}`} style={style} onClick={() => onJump(c)}>{c.label.replace('Buttons ', '').replace('Back paddles ', '')}</button>
         })}
       </div>
     </div>

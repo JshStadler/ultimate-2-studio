@@ -36,7 +36,7 @@ export class WebHidTransport implements ReportChannel {
     try {
       if (!this.device.opened) await this.device.open()
     } catch (e) {
-      throw new Error('Não deu pra abrir o canal de config do controle. No Linux o Chrome precisa da regra udev 70-8bitdo-u2.rules pra abrir o hidraw.', { cause: e })
+      throw new Error('Could not open the controller. Close Ultimate Software and other configurator tabs. On Linux, check the udev rule 70-8bitdo-u2.rules.', { cause: e })
     }
     this.device.addEventListener('inputreport', this.onInput)
   }

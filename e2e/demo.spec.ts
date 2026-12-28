@@ -82,3 +82,25 @@ test('gamepad com o A apertado acende o A no desenho da tela inicial', async ({ 
   await expect(page.locator('.padtest strong')).toHaveText('A')
   await expect(page.locator('svg.pad [data-part="B"]')).not.toHaveClass(LIT)
 })
+
+test('preview pulses on request with reduced motion enabled and stops above the warning threshold', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('./')
+  const halo=page.locator('.halo')
+  await expect(halo).toHaveCSS('animation-name','none')
+  await page.getByRole('button',{name:'Play pulse'}).click()
+  await expect(halo).toHaveCSS('animation-name','home-ring-preview')
+  const levels=await halo.evaluate(el=>{
+    const [a]=el.getAnimations(); if (!a) throw Error('No animation')
+    a.pause()
+    a.currentTime=0
+    const low=Number(getComputedStyle(el).opacity)
+    a.currentTime=1048
+    return [low, Number(getComputedStyle(el).opacity)]
+  })
+  expect(levels[0]).toBeLessThan(.25)
+  expect(levels[1]).toBeGreaterThan(.95)
+  await page.locator('#level').press('End')
+  await expect(halo).toHaveCSS('animation-name','none')
+  await expect(page.getByText('Steady')).toBeVisible()
+})
