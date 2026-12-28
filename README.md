@@ -13,7 +13,7 @@ Open the page in desktop Chrome or Edge. Close Ultimate Software and other confi
 
 Both connections use the controller’s status report for battery percentage. Studio refreshes it every 30 seconds while visible and idle, and when the tab becomes visible again. Charging appears only when the controller sets its charging flag. A USB cable alone does not establish charging status.
 
-Select **Connect controller** and choose the 8BitDo device. The live gamepad drawing on the landing page works without permission and does not indicate an open configuration session. Choose Default or Profile 1, 2 or 3 in the header. A green dot marks the active slot. Selecting a tab edits that slot. The physical profile button updates the selected tab within about a second while connected and the page is visible. With matching firmware, activate Default on the pad and open Buttons. Studio reads PR, PL, L4 and R4 automatically over USB or receiver XInput. Use Refresh shortcuts after changing them on the controller. Their separate storage is excluded from profile backups. Apply one shortcut at a time and power off normally to persist.
+Select **Connect controller** and choose the 8BitDo device. The live gamepad drawing on the landing page works without permission and does not indicate an open configuration session. Choose Default or Profile 1, 2 or 3 in the header. A green dot marks the active slot. Selecting a tab edits that slot. The physical profile button updates the selected tab within about a second while connected and the page is visible. Open Default → Buttons to edit the four extra buttons directly. Power firmware lets you do this with any profile active. Older firmware requires Default active on the pad. Studio reads PR, PL, L4 and R4 automatically over USB or receiver XInput. Use Refresh shortcuts after changing them on the controller. Their separate storage is excluded from profile backups. Apply one shortcut at a time and power off normally to persist.
 
 The tuning extension adds 16 ordinary button remaps to Default in PC XInput and independent left and right inner deadzones from 0 to 127 with the outer limit fixed at 128. Home and Star stay fixed. The new fields are included in record backups. Other configuration software may reset extension fields. Bluetooth clears the macro region containing the ordinary Default remaps on load. Use a custom profile for shared remaps on Bluetooth. Purple diamonds mark all non-default button assignments, including saved mappings. Hover over a row for its original assignment. Manual mode shows pending changes in the review bar.
 
@@ -24,6 +24,12 @@ Testing includes a read-only local transport connected to a real 1.06 receiver a
 ## Controller lights
 
 With the compatible runtime firmware, connect in XInput mode and open **LEDs → Controller lights**. Set Home brightness (0–100% PWM duty), indicator timeout (1–7 seconds, always on, or off), and battery warning (1–99% or off). At 0% brightness the Home ring stays dark, including the low-battery warning. Reconnect by USB to raise brightness. Previous runtime firmware retains its 1–15% brightness and 0–50% warning limits. All three apply across profiles. These options use bytes 505–507 in the 1,592-byte profile record, only when the extension marker and values are recognized. Earlier builds require a one-time firmware update. Other software may reset these bytes. Bluetooth reads a fresh copy on reconnect.
+
+## Battery saver and sleep
+
+With power firmware, open **LEDs**. The battery warning level also controls the two independent saver switches, even if Home brightness is zero. The controller temporarily mutes rumble and turns off the RGB stick rings on battery at or below the threshold. Saved colors and rumble strengths are preserved. Above the threshold, on USB or on the dock, outputs return to normal. A zero threshold disables saving. The on-screen Home preview also works on USB.
+
+The separate stick activity switch counts steady deflection beyond 12.5% of travel on any axis while connected over Bluetooth or 2.4 GHz. Stock sleep detection still runs. Avoid resting the controller face down with a stick pushed over. All three switches start on, apply across profiles and can be disabled independently. Reconnect Bluetooth after edits.
 
 ## Battery preview and stick rings
 

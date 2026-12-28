@@ -23,10 +23,12 @@ const topics = [
   ]],
   ['Profiles and extra buttons', 'Device slots select where you connect. Profiles select what buttons do. Studio tabs only change what you view or edit.', [
     ['Tap Profile', 'Cycle through enabled profiles and Default. When a profile light times out, its mapping stays active. Default has no profile light.'],
-    ['Default', 'Select Default on the controller. Buttons reads PR, PL, L4 and R4 automatically on compatible firmware. Refresh after changing them on the pad. Power off normally to save shortcuts.'],
+    ['Default', 'Open Default → Buttons. Edit PR, PL, L4 and R4 directly, even with a custom profile active on power firmware. Older builds require Default active. Refresh after changing them on the pad. Power off normally to save shortcuts.'],
     ['Default tuning', 'With the tuning update, set inner deadzones under Sticks. The 16 regular remaps apply over USB and receiver XInput. For a shared Bluetooth layout, use Profiles 1–3.'],
     ['Stick rings', 'Under LEDs, choose an effect, then select a saved profile for its colors. Wheel also has a speed setting. Custom lets you color all 24 LEDs together or individually.'],
     ['Per profile', 'Mappings, stick deadzones and ranges, trigger ranges, inversion, swaps, rumble and stick lighting colors are stored separately for each custom profile.'],
+    ['Battery saver', 'Open LEDs and set Battery warning. Turn rumble and RGB suppression on independently. Zero disables both. USB and dock power restore normal output.'],
+    ['Stick activity', 'Under LEDs, enable Sticks keep the controller awake to count steady deflection as activity. The normal sleep timer still runs at rest.'],
     ['Shared settings', 'Home brightness, battery warning, profile light timeout and the stick ring effect are shared across profiles.'],
     ['Profiles 1–3', 'Edit over XInput. Changes automatically apply after 0.4 seconds. Bluetooth starts on Default and loads a copy of your PC profiles without macros. Reconnect Bluetooth after saving.'],
     ['Extra + action + Square', 'Hold PL, PR, L4 or R4 and the button to copy, then press Square. For example, hold PR and A and press Square.'],

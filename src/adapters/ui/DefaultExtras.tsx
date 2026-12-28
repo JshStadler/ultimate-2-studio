@@ -8,50 +8,58 @@ export interface ExtrasProps {
 }
 
 export function DefaultExtras({extras,accessExtras,active,wired,auto}:ExtrasProps & {active:boolean;wired:boolean}) {
-  const [id,setId]=useState(0)
-  const [mask,setMask]=useState(-1)
-  const load=useEffectEvent(()=>{ if(!extras) accessExtras() })
+  const [pending,setPending]=useState<ExtraChange|null>(null)
+  const load=useEffectEvent(()=>{ if(!extras)accessExtras() })
   useEffect(()=>{
     if(!active || !wired)return
     const timer=setTimeout(()=>load(),50)
     return ()=>clearTimeout(timer)
   },[active,wired])
   const submit=useEffectEvent(()=>{
-    if(extras && active && wired && mask>=0 && assignment(extras[id] as number,id)!==assignment(mask,id)){
-      setMask(-1)
-      accessExtras({id,mask,before:extras})
+    if(pending && active && wired && pending.before===extras){
+      setPending(null)
+      accessExtras(pending)
     }
   })
   useEffect(()=>{
-    if(!auto || !active || !extras || mask<0)return
+    if(!auto || !active || !extras || !pending)return
     const timer=setTimeout(()=>submit(),400)
     return ()=>clearTimeout(timer)
-  },[auto,active,extras,mask,id])
+  },[auto,active,extras,pending])
   if (!active || !wired) return <p className="custom-note">To edit PR, PL, L4 and R4, activate Default on the controller with custom firmware over USB or receiver XInput.</p>
-  const before=extras && assignment(extras[id] as number,id)
-  const next=assignment(mask,id)
+  const draft=pending && pending.before===extras ? pending : null
   function apply(){
-    if(!extras || mask<0 || before===next) return
-    if(window.confirm(`Default · ${extraNames[id]}\n${before} → ${next}\n\nApply this shortcut now? Power off normally afterward to save it.`)){
-      setMask(-1)
-      accessExtras({id,mask,before:extras})
+    if(!draft)return
+    const {id,mask,before}=draft
+    if(window.confirm(`Default · ${extraNames[id]}\n${assignment(before[id] as number,id)} → ${assignment(mask,id)}\n\nApply this shortcut now? Power off normally afterward to save it.`)){
+      setPending(null)
+      accessExtras(draft)
     }
   }
   return <fieldset className="card runtime">
-    <legend>Default shortcuts · XInput</legend>
-    <p className="hint">{extras?'Last read from the controller. Read again after changing a shortcut on the pad.':'Live shortcuts require the custom controller firmware for USB and receiver.'}</p>
-    <button type="button" onClick={()=>{setMask(-1);accessExtras()}}>Refresh shortcuts</button>
-    {extras && <>
-      <label>Extra button<select value={id} onChange={e=>{setId(+e.target.value);setMask(-1)}}>
-        {extraNames.map((name,i)=><option key={name} value={i}>{name}</option>)}
-      </select></label>
-      <label>New assignment<select value={mask} onChange={e=>setMask(+e.target.value)}>
-        <option value={-1}>Choose…</option>
-        {choices.map(([v,name])=><option key={v} value={v}>{v==='0'?'Unassigned':name}</option>)}
-      </select></label>
-      <p>{extraNames[id]} · {before}{mask>=0?' → '+next:''}</p>
-      {!auto && <button type="button" disabled={mask<0||before===next} onClick={apply}>Apply Default shortcut</button>}
-      <p className="hint">Applies separately from profile edits. Power off normally afterward to save.</p>
-    </>}
+    <legend>Default · Extra buttons</legend>
+    {extras && <div className="shortcuts">
+      {extraNames.map((name,id)=>{
+        const saved=assignment(extras[id] as number,id)
+        const value=draft?.id===id ? assignment(draft.mask,id) : saved
+        const known=choices.some(([v])=>assignment(Number(v),id)===value)
+        return <label className="remap" key={name} data-custom={value!=='Unassigned'||undefined}>
+          {name}
+          <select id={'map-P'+(id+1)} aria-label={name} value={value}
+            disabled={!!draft && draft.id!==id}
+            onChange={e=>{
+              const mask=choices.find(([v])=>assignment(Number(v),id)===e.target.value)?.[0]
+              setPending(mask===undefined || e.target.value===saved?null:{id,mask:Number(mask),before:extras})
+            }}>
+            {!known && <option>{value}</option>}
+            {choices.map(([v])=><option key={v}>{assignment(Number(v),id)}</option>)}
+          </select>
+        </label>
+      })}
+    </div>}
+    <p className="hint">{extras?'Change one at a time. Power off normally to keep the assignments.':'Reading the four assignments from custom firmware…'}</p>
+    {draft && !auto && <button type="button" onClick={apply}>Apply Default shortcut</button>}
+    {draft && <button type="button" onClick={()=>setPending(null)}>Cancel shortcut</button>}
+    {!draft && <button type="button" onClick={()=>accessExtras()}>Refresh shortcuts</button>}
   </fieldset>
 }

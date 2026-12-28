@@ -96,7 +96,7 @@ export class ControllerLink {
   }
 
   async setTheme(theme: number): Promise<void> {
-    if (!(await this.call(CMD_SET_THEME, { sub: theme }))) throw new NoAnswerError('o controle não confirmou o tema de LED')
+    if (!(await this.call(CMD_SET_THEME, { sub: theme===5 ? 6 : theme }))) throw new NoAnswerError('o controle não confirmou o tema de LED')
   }
 
   async profileHeader() {

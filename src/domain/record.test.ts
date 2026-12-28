@@ -315,3 +315,24 @@ it('isolates Default tuning from slot data and preserves foreign padding',()=>{
   d.mapping.B='X'
   expect(encode(doc,b).problems).toHaveLength(2)
 })
+
+it('stores independent power choices in tagged padding and preserves neighboring wheel data',()=>{
+  const b=new Uint8Array(CFG_SIZE)
+  b[16]=3
+  b.set([0xa2,7,20],505)
+  b.set([0xd5,3,9],1257)
+  b.set([11,0,0x73,0xbf],1272)
+  const doc=decode(b)
+  expect(doc.power).toEqual({muteRumble:true,darkRings:true,stickAwake:true})
+  for(let i=0;i<8;i++){
+    doc.power={muteRumble:!!(i&1),darkRings:!!(i&2),stickAwake:!!(i&4)}
+    const {record,problems}=encode(doc,b)
+    expect(problems).toEqual([])
+    expect([...record.slice(1272,1276)]).toEqual([11,0,0x73,0xb8+i])
+    expect(decode(record).power).toEqual(doc.power)
+    expect(recordProblem(record,b)).toBeNull()
+  }
+  b[1274]=0
+  expect(decode(b).power).toBeUndefined()
+  expect(encode(doc,b).record[1275]).toBe(0xbf)
+})

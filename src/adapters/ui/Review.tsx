@@ -7,11 +7,12 @@ import { ICONS } from './icons'
 const raw = (doc: unknown, path: string) => String(path.split('/').reduce((n, k) => (n as Record<string, unknown>)[k], doc))
 function at(doc:unknown,path:string) {
   const v=raw(doc,path)
+  if(path.startsWith('power/'))return v==='true'?'On':'Off'
   if(path==='lights/timeout')return v==='0'?'Always on':v==='8'?'Off':v+' s'
   return path.startsWith('lights/') ? v==='0'?'Off':v+'%' : v
 }
 const physical: Record<string,string> = {P1:'PR',P2:'PL',P3:'L4',P4:'R4'}
-const label = (path: string) => path.replace('defaults/left','Default · Left deadzone').replace('defaults/right','Default · Right deadzone').replace('defaults/mapping/','Default · ').replace('lights/brightness','Home brightness').replace('lights/timeout','Profile light timeout').replace('lights/warning','Battery warning').replace(/^slots\/(\d)\//, (_, i: string) => `Profile ${Number(i) + 1} · `).replace(/mapping\/(P[1234])$/, (_,key:string) => physical[key] as string)
+const label = (path: string) => path.replace('power/muteRumble','Mute rumble on low battery').replace('power/darkRings','Turn off stick rings on low battery').replace('power/stickAwake','Sticks keep awake').replace('defaults/left','Default · Left deadzone').replace('defaults/right','Default · Right deadzone').replace('defaults/mapping/','Default · ').replace('lights/brightness','Home brightness').replace('lights/timeout','Profile light timeout').replace('lights/warning','Battery warning').replace(/^slots\/(\d)\//, (_, i: string) => `Profile ${Number(i) + 1} · `).replace(/mapping\/(P[1234])$/, (_,key:string) => physical[key] as string)
 
 interface Props {
   plan: Plan

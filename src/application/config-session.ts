@@ -52,14 +52,14 @@ export class ConfigSession {
     }
   }
 
-  async extras(change?:ExtraChange) {
+  async extras(change?:ExtraChange, independent=false) {
     if (this.profileRead) await this.profileRead.catch(()=>null)
     if (this.polling) await this.polling.catch(()=>null)
     const info=await this.link.info()
     if (!info || (info.devicePid!==0x6012 && info.receiver?.firmware!==106) || info.firmware!==110)
       throw new Error('Use XInput over USB or the 1.06 receiver.')
     const header=await this.link.profileHeader()
-    if (header?.[18]!==3) throw new Error('Select Default on the controller first.')
+    if (!header || header[16]!==3 || (header[18]??255)>3 || (!independent && header[18]!==3)) throw new Error('Select Default on the controller first.')
     return defaultButtons(this.channel,change,true)
   }
 

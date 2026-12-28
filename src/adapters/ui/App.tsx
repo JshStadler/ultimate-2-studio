@@ -94,12 +94,12 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
       if (document.hidden) return
       const header = await session.profileHeader().catch(() => null)
       if (header && !ended) {
-        if (header[18]!==3) setExtras(null)
+        if (header[18]!==3 && !s.snap?.record.toDoc().power) setExtras(null)
         dispatch({type:'hardware',header})
       }
     }, 850)
     return () => { ended = true; clearInterval(timer) }
-  }, [session,s.demo,s.phase])
+  }, [session,s.demo,s.phase,s.snap])
 
   // foco depois do painel montar; perfil vazio não tem o campo
   useEffect(() => {
@@ -123,7 +123,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
       await opened.session.disconnect()
       throw new Error('This version supports Ultimate 2 Wireless v1.10 in XInput mode with USB or receiver v1.06.')
     }
-    setExtras(null)
+    setExtras(opened.demo?[0,0,0,0]:null)
     setBattery(null)
     setPanel('buttons')
     setSession(opened.session)
@@ -133,7 +133,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
   const reread = () => run('Reading settings again…', async () => {
     const read = await (session as ConfigSession).readConfig()
     if (!s.demo && !supports(read)) throw new Error('Controller mode changed. Disconnect and reconnect in XInput.')
-    setExtras(null)
+    if(!s.demo)setExtras(null)
     setReading(n=>n+1)
     dispatch({ type: 'loaded', snap: read, demo: s.demo, text: 'Settings reloaded. Local edits discarded.' })
   })
@@ -165,7 +165,14 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
 
   const accessExtras = (change?:ExtraChange)=>run(change?'Applying Default shortcut…':'Reading Default shortcuts…',async()=>{
     setExtras(null)
-    const values=await (session as ConfigSession).extras(change)
+    let values:number[]
+    if(s.demo){
+      values=extras?.slice() ?? [0,0,0,0]
+      if(change)values[change.id]=change.mask
+    }else {
+      const real=session as ConfigSession
+      values= s.doc?.power ? await real.extras(change,true) : await real.extras(change)
+    }
     setExtras(values)
     dispatch({type:'extras',text:change?'Default mapping verified in memory. Power off normally to save.':'Default mappings loaded.'})
   })
@@ -274,12 +281,12 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
               <label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)} /> Auto-apply</label>
               <small>{auto?'After 0.4 seconds':'Review before saving'}</small>
             </div>
-            {panel==='leds' ? <div className="edithead"><h2>Lighting</h2><p>Home, profile lights and the ring effect apply to all profiles.</p></div> : s.profile===3 ? (
+            {panel==='leds' ? <div className="edithead"><h2>{doc.power?"Lighting and power":"Lighting"}</h2><p>These settings apply to all profiles.</p></div> : s.profile===3 ? (
               <div className="edithead"><h2>Default</h2>
                 <p>{doc.defaults?'Buttons and stick deadzones are saved separately from Profiles 1–3.':'Home and profile lights are shared across profiles.'}</p>
               </div>
             ) : <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>}
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} auto={auto} extras={extras} accessExtras={accessExtras} />
+            <Editor key={reading} state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} auto={auto} extras={extras} accessExtras={accessExtras} />
             </div>
           </div>
         )}

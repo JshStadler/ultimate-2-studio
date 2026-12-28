@@ -149,3 +149,7 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
 .pixels {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem}
 .runtime .pixels label {display:grid; justify-items:center; gap:.25rem; font-size:.8rem}
 .runtime .pixels input {width:100%; min-width:0; height:2rem; cursor:pointer}
+
+.shortcuts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:.5rem 1.5rem}
+.shortcuts .remap select {max-width:75%;min-width:0}
+.runtime label.switch {justify-content:flex-start}

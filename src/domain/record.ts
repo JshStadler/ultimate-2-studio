@@ -195,6 +195,9 @@ export function decode(buf: Uint8Array): ConfigDoc {
         else if(b>=0xb0 && b<0xc0) mapping[key]=KEYCODES[1<<(b-0xb0)] as string
       })
       out.defaults={left,right,mapping}
+      const flags=buf[1275] as number
+      if(buf[1274]===0x73 && (flags&0xf8)===0xb8)
+        out.power={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4)}
     }
   } else if (marker === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
     out.lights = {brightness: packed & 15, timeout: packed >> 4, warning}
@@ -234,6 +237,15 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else putField(record, off, kind, next.value)
       changed.push(name)
     }
+  }
+  const power=(doc as ConfigDoc | null)?.power
+  if(cur.power && power){
+    const keys=['muteRumble','darkRings','stickAwake'] as const
+    for(const key of keys){
+      if(typeof power[key]!=='boolean') problems.push('Invalid power setting')
+      else if(cur.power[key]!==power[key]) changed.push('power/'+key)
+    }
+    record[1275]=0xb8 | Number(power.muteRumble) | (Number(power.darkRings)<<1) | (Number(power.stickAwake)<<2)
   }
   const defaults=(doc as ConfigDoc | null)?.defaults
   if(cur.defaults && defaults){

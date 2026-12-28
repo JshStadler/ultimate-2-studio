@@ -42,7 +42,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
   const factory = state.profile === 3
   const n = state.profile === 3 ? 0 : state.profile
   const reference = defaultSlot(doc,n,"").slots[n]
-  const live = factory && doc.cur_slot===3 ? extras : null
+  const live = factory && (doc.power || doc.cur_slot===3) ? extras : null
   if (live) live.forEach((raw,i)=>{ reference.mapping['P'+(i+1)] = assignment(raw,i) })
   const slot = factory ? {...reference,mapping:{...reference.mapping,...doc.defaults?.mapping}} : doc.slots[n]
   const edit = (fn: (s: Slot) => void) => { if (!factory) dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) }) }
@@ -57,7 +57,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} defaultKeys={factory ? doc.defaults?.mapping : undefined}
+    buttons: () => <Buttons {...ctx} hideExtras={!!live} defaultKeys={factory ? doc.defaults?.mapping : undefined}
       assign={(key,value)=>dispatch({type:'edit',fn:d=>{if(d.defaults)d.defaults.mapping[key]=value}})}
       modified={key=>changed.has('defaults/mapping/'+key)} defaults={live ? defaultSlot(doc,n,'').slots[n].mapping : reference.mapping} readOnly={factory} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
@@ -78,7 +78,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
       <section className="panel" aria-labelledby="panel-title">
         <h2 id="panel-title">{panel==='leds'?'Shared lighting':title}</h2>
         {panel==='buttons' && factory && <DefaultExtras extras={live} accessExtras={accessExtras}
-          active={doc.cur_slot===3} auto={auto} wired={!state.demo && !!wide}/>}
+          active={!!doc.power || doc.cur_slot===3} auto={auto} wired={!!wide}/>}
         {!factory && (panel==='sticks' || panel==='triggers') &&
           <p className="custom-note">{profileLabel(n)} only · {panel==='sticks'?'Deadzones, ranges, axis inversion and swaps':'Trigger ranges, swaps and rumble'} are saved separately for each custom profile.</p>}
         {panel==='buttons' && !factory && slot.flag==='enabled' && <p className="custom-note">◆ Custom mapping · Hover for the default</p>}
@@ -110,6 +110,24 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
             <p className="hint">The preview follows the reported battery level, even on USB. Reconnect Bluetooth to load saved changes.</p>
           </fieldset>
         )}
+        {panel==='leds' && doc.power && <>
+          <fieldset className="card runtime">
+            <legend>Battery saver · All profiles</legend>
+            <p className="hint">{doc.lights?.warning
+              ? `On battery at ${doc.lights.warning}% or below. Normal output returns above that level or on external power.`
+              : 'Set Battery warning above zero to enable automatic saving.'}</p>
+            {(['muteRumble','darkRings'] as const).map(k=><Switch key={k}
+              label={k==='muteRumble'?'Mute rumble':'Turn off stick rings'}
+              checked={!!doc.power?.[k]} onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power[k]=v}})}/>)}
+            <p className="hint">The Home warning stays independent. Saved colors and motor strengths are preserved.</p>
+          </fieldset>
+          <fieldset className="card runtime">
+            <legend>Sleep · All profiles</legend>
+            <Switch label="Sticks keep the controller awake" checked={doc.power.stickAwake}
+              onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.stickAwake=v}})}/>
+            <p className="hint">Holding either stick past 12.5% on any axis counts as activity while connected. Resting the controller on a stick can keep it awake.</p>
+          </fieldset>
+        </>}
         {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
         {panel==='leds' && <RingColors doc={doc} start={n} dispatch={dispatch} changed={changed} theme={state.theme}/>}
         {factory && panel==='buttons' && doc.defaults && <p className="custom-note">Default · USB and receiver XInput. Home and Star stay fixed. Bluetooth uses the factory layout for these 16 buttons.</p>}
@@ -137,13 +155,13 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-function Buttons({ slot, edit, dirty, defaults, readOnly,defaultKeys,assign,modified }: Ctx & {defaultKeys:Record<string,string>|undefined; assign:(key:string,value:string)=>void; modified:(key:string)=>boolean; defaults: Slot['mapping']; readOnly: boolean}) {
+function Buttons({ slot, edit, dirty, defaults, readOnly,defaultKeys,assign,modified,hideExtras }: Ctx & {hideExtras:boolean; defaultKeys:Record<string,string>|undefined; assign:(key:string,value:string)=>void; modified:(key:string)=>boolean; defaults: Slot['mapping']; readOnly: boolean}) {
   return (
     <div className="groups">
-      {GROUPS.map(([group, buttons]) => (
+      {GROUPS.filter(([,buttons])=>!hideExtras || buttons.some(b=>!ALIAS[b])).map(([group, buttons]) => (
         <fieldset key={group} className="card">
           <legend>{group}</legend>
-          {buttons.map((b) => {
+          {buttons.filter(b=>!hideExtras || !ALIAS[b]).map((b) => {
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
             const ordinary = !!defaultKeys?.[b]

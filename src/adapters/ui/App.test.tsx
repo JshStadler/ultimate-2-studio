@@ -357,7 +357,7 @@ describe('analógicos, gatilhos e LED', () => {
     expect(changes()).toContain('Profile 1 · led_dynamic/bg_color #084e50 → #0a84ff')
     await user.click(screen.getByRole('button', { name: 'Save to controller' }))
     await screen.findByText('Saved and verified.')
-    expect(t.theme).toBe(5)
+    expect(t.theme).toBe(6)
   })
 })
 
@@ -705,7 +705,7 @@ it('edits Default only after confirmation and keeps global lighting available',a
   await user.click(tile('Connect controller'))
   await screen.findByText('Settings loaded.')
   await screen.findByText('Default mappings loaded.')
-  await user.selectOptions(screen.getByLabelText('New assignment'),'8192')
+  await user.selectOptions(screen.getByLabelText('PR'),'A')
   const ask=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
   await user.click(tile('Apply Default shortcut'))
   expect(extras).toHaveBeenCalledTimes(1)
