@@ -6,6 +6,8 @@ import { KEYCODES, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
+import { DefaultExtras, type ExtrasProps } from './DefaultExtras'
+import { assignment } from '../../application/default-buttons'
 import { ICONS } from './icons'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
@@ -25,7 +27,7 @@ const GROUPS: [string, Button[]][] = [
 const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2: ['PL', 'P2'], P3: ['L4', 'P3'], P4: ['R4', 'P4'] }
 const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
-interface Props {
+interface Props extends ExtrasProps {
   state: State
   dispatch: Dispatch<Action>
   panel: PanelKey
@@ -33,12 +35,14 @@ interface Props {
   changed: ReadonlySet<string>
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, extras, accessExtras }: Props) {
   const doc = state.doc as ConfigDoc
   const wide = doc.lights && state.snap?.record.toBytes()[505] !== 0xd2
   const factory = state.profile === 3
   const n = state.profile === 3 ? 0 : state.profile
   const reference = defaultSlot(doc,n,"").slots[n]
+  const live = factory && doc.cur_slot===3 ? extras : null
+  if (live) live.forEach((raw,i)=>{ reference.mapping['P'+(i+1)] = assignment(raw,i) })
   const slot = factory ? reference : doc.slots[n]
   const edit = (fn: (s: Slot) => void) => { if (!factory) dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) }) }
   const ctx: Ctx = { slot, edit, dirty: (path) => !factory && changed.has(`slots/${n}/${path}`) }
@@ -52,10 +56,10 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} defaults={reference.mapping} readOnly={factory} />,
+    buttons: () => <Buttons {...ctx} defaults={live ? defaultSlot(doc,n,'').slots[n].mapping : reference.mapping} readOnly={factory} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
-    leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
+    leds: () => <Leds {...ctx} />,
     profile: () => <Profile {...ctx} state={state} />,
   }
 
@@ -70,7 +74,10 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
       </div>
       <section className="panel" aria-labelledby="panel-title">
         <h2 id="panel-title">{title}</h2>
-        {panel==='buttons' && factory && <p className="custom-note">PR, PL, L4 and R4 are unassigned at the factory. Shortcuts set directly on the controller aren’t included in this view.</p>}
+        {panel==='buttons' && factory && <DefaultExtras extras={live} accessExtras={accessExtras}
+          active={doc.cur_slot===3} wired={!state.demo && state.snap?.info.devicePid===0x6012 && !!wide}/>}
+        {!factory && (panel==='sticks' || panel==='triggers') &&
+          <p className="custom-note">{profileLabel(n)} only · {panel==='sticks'?'Deadzones, ranges, axis inversion and swaps':'Trigger ranges, swaps and rumble'} are saved separately for each custom profile.</p>}
         {panel==='buttons' && !factory && slot.flag==='enabled' && <p className="custom-note">◆ Custom mapping · Hover for the default</p>}
         {panel==='leds' && doc.lights && (
           <fieldset className="card runtime">
@@ -100,9 +107,11 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
             <p className="hint">Use Review changes to save. These settings also apply to Bluetooth after reconnecting.</p>
           </fieldset>
         )}
+        {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
+        {panel==='leds' && !factory && slot.flag==='enabled' && <h3 className="custom-note">{profileLabel(n)} · Dynamic colors</h3>}
         {slot.flag !== 'enabled' && empty}
         {factory && panel!=='buttons' && panel!=='profile'
-          ? (panel==='leds' && doc.lights ? null : <p className="hint">The controller only reports these settings for Profiles 1–3.</p>)
+          ? (panel==='leds' ? null : <p className="hint">The controller only reports these settings for Profiles 1–3.</p>)
           : (slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
       </section>
     </>
@@ -127,7 +136,7 @@ function Buttons({ slot, edit, dirty, defaults, readOnly }: Ctx & {defaults: Slo
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
             return (
-              <div key={b} className="remap" data-custom={value!==defaults[b] || undefined} title={value!==defaults[b] ? 'Default · '+defaults[b] : undefined} translate="no" {...mark(dirty(`mapping/${b}`))}>
+              <div key={b} className="remap" data-custom={value!=='Unassigned' && value!==defaults[b] || undefined} title={value!=='Unassigned' && value!==defaults[b] ? 'Default · '+defaults[b] : undefined} translate="no" {...mark(dirty(`mapping/${b}`))}>
                 <label htmlFor={`map-${b}`} className="key">{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
                 <span className="to" aria-hidden="true">{ICONS.arrow}</span>
                 <select disabled={readOnly} id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
@@ -241,12 +250,9 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
 
 type ColorKey = 'color' | 'bg_color'
 
-function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | null; onTheme: (t: number) => void }) {
-  const { color, bg_color: bg } = slot.led_dynamic
-  const fields: [ColorKey, string][] = [['color', 'Effect colour'], ['bg_color', 'Background colour']]
+function RingEffect({theme,onTheme}: {theme:number|null; onTheme:(t:number)=>void}) {
   return (
-    <div className="cards">
-      <fieldset className="card wide">
+      <fieldset className="card runtime ring-mode">
         <legend>Ring effect · all profiles</legend>
         <div className="segmented">
           {Object.keys(THEMES).map(Number).map((t) => (
@@ -256,8 +262,17 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
             </label>
           ))}
         </div>
-        <p className="hint">This effect applies to all profiles. The colours below apply to Dynamic.</p>
+        <p className="hint">This effect is shared. Dynamic colors are saved separately for each custom profile.</p>
       </fieldset>
+  )
+}
+
+function Leds({ slot, edit, dirty }: Ctx) {
+  const { color, bg_color: bg } = slot.led_dynamic
+  const fields: [ColorKey, string][] = [['color', 'Effect colour'], ['bg_color', 'Background colour']]
+  return (
+    <div className="cards">
+
       <div className="card">
         <h3>Dynamic</h3>
         <div className="led-preview" aria-hidden="true" style={{ '--c': color, '--bg': bg } as CSSProperties}><span /><span /></div>

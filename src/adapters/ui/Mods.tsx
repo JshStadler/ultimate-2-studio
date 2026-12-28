@@ -23,7 +23,7 @@ export function Mods({lights}: {lights?: ConfigDoc['lights']}) {
       <div className="modcopy">
         <p className="eyebrow">Preview only · custom firmware</p>
         <h2 id="lab">Home ring warning</h2>
-        <p>{dark ? 'Home brightness is off.' : !percent ? 'The battery warning is off.' : `At ${percent}% or below the Home ring pulses silently on battery power.`} This preview runs on screen. It won’t change the battery level or the controller light.</p>
+        <p>{dark ? 'Home brightness is off.' : !percent ? 'The battery warning is off.' : `At ${percent}% or below the Home ring pulses silently on battery power.`} With the stronger pulse firmware, the ring brightens below 8% brightness and dips at higher settings. The preview runs only on screen.</p>
         {!lights && <details className="builder">
           <summary>Firmware builder options</summary>
           <div className="modtools">
@@ -37,7 +37,7 @@ export function Mods({lights}: {lights?: ConfigDoc['lights']}) {
       </div>
       <div className="sample">
         <div className="simulation">
-          <span className={'halo'+(dark?' dark':'')+(active && play?' breathing':'')} aria-hidden="true" />
+          <span className={'halo'+(dark?' dark':'')+(active && play?' breathing':'')+((lights?.brightness ?? 1)>=8?' strong':'')} aria-hidden="true" />
           <div><label htmlFor="level">Simulated battery · {level}%</label>
           <input type="range" id="level" min="1" max="100" value={level} onChange={e=>{const n=+e.target.value;setLevel(n);if(n<=percent)setPlay(true)}} /></div>
           <b>{dark ? 'Off' : active ? play?'Pulsing':'Paused' : 'Steady'}</b>

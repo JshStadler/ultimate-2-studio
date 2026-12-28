@@ -4,6 +4,7 @@ import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
+import type { ExtraChange } from '../../application/default-buttons'
 import { Guide } from './Guide'
 import type { ProfileIndex } from '../../domain/values'
 import { Editor, activeProfile, firmware } from './Editor'
@@ -78,6 +79,7 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
 export function App({ wiring }: { wiring: Wiring }) {
   const [s, dispatch] = useReducer(reducer, initial)
   const [session, setSession] = useState<ConfigSession | null>(null)
+  const [extras,setExtras]=useState<number[] | null>(null)
   const [reading, setReading] = useState(0)
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
@@ -89,7 +91,10 @@ export function App({ wiring }: { wiring: Wiring }) {
     const timer = setInterval(async () => {
       if (document.hidden) return
       const header = await session.profileHeader().catch(() => null)
-      if (header && !ended) dispatch({type:'hardware',header})
+      if (header && !ended) {
+        if (header[18]!==3) setExtras(null)
+        dispatch({type:'hardware',header})
+      }
     }, 850)
     return () => { ended = true; clearInterval(timer) }
   }, [session,s.demo,s.phase])
@@ -116,6 +121,7 @@ export function App({ wiring }: { wiring: Wiring }) {
       await opened.session.disconnect()
       throw new Error('This version supports Ultimate 2 Wireless v1.10 in XInput mode with USB or receiver v1.06.')
     }
+    setExtras(null)
     setPanel('buttons')
     setSession(opened.session)
     dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Settings loaded.' })
@@ -124,6 +130,7 @@ export function App({ wiring }: { wiring: Wiring }) {
   const reread = () => run('Reading settings again…', async () => {
     const read = await (session as ConfigSession).readConfig()
     if (!s.demo && !supports(read)) throw new Error('Controller mode changed. Disconnect and reconnect in XInput.')
+    setExtras(null)
     setReading(n=>n+1)
     dispatch({ type: 'loaded', snap: read, demo: s.demo, text: 'Settings reloaded. Local edits discarded.' })
   })
@@ -152,6 +159,13 @@ export function App({ wiring }: { wiring: Wiring }) {
     const out = await sess.applyChanges(sess.confirm(plan))
     if (plan.theme !== null && plan.theme !== out.theme) throw new Error('Could not verify the new LED theme. Reload the controller settings.')
     dispatch({ type: 'written', ...out })
+  })
+
+  const accessExtras = (change?:ExtraChange)=>run(change?'Applying Default shortcut…':'Reading Default shortcuts…',async()=>{
+    setExtras(null)
+    const values=await (session as ConfigSession).extras(change)
+    setExtras(values)
+    dispatch({type:'extras',text:change?'Default mapping verified in memory. Power off normally to save.':'Default mappings loaded.'})
   })
 
   const disconnect = () => run('Disconnecting…', async () => {
@@ -240,11 +254,11 @@ export function App({ wiring }: { wiring: Wiring }) {
             </section>
             <div className="editing">
             {s.profile===3 ? (
-              <div className="edithead"><h2>Profile 0 · Default</h2>
-                <p>Read-only factory layout. Choose Profile 1, 2 or 3 to edit a custom layout. Global lights apply to all profiles.</p>
+              <div className="edithead"><h2>Default</h2>
+                <p>Choose a custom profile to tune sticks or triggers. Home and profile lights are shared.</p>
               </div>
             ) : <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>}
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
+            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} extras={extras} accessExtras={accessExtras} />
             </div>
           </div>
         )}

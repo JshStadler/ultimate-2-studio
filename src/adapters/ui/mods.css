@@ -86,6 +86,8 @@ main:has(> .hero) {grid-template-columns:minmax(0,1fr);align-content:start}
 .runtime {margin:0 0 18px;display:grid;gap:12px}
 .runtime label {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .runtime select {width:132px}
+.ring-mode .segmented label {justify-content:center}
+.simulation .halo.breathing.strong {animation-direction:reverse !important;animation-delay:-1.0485s !important}
 
 .light-slider strong {color:var(--accent-text);font-variant-numeric:tabular-nums}
 .light-slider input[type=range] {width:100%;margin:6px 0 0}

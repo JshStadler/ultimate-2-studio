@@ -23,6 +23,7 @@ export interface State {
 export type Action =
   | { type: 'busy'; text: string }
   | { type: 'loaded'; snap: Snapshot; demo: boolean; text: string }
+  | { type: 'extras'; text: string }
   | { type: 'failed'; text: string }
   | { type: 'disconnected' }
   | { type: 'hardware'; header: Uint8Array }
@@ -53,6 +54,8 @@ export function reducer(s: State, a: Action): State {
     }
     case 'loaded':
       return { ...s, phase: 'ready', profile: a.snap.record.toDoc().cur_slot < 3 ? a.snap.record.toDoc().cur_slot as ProfileIndex : 3, demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
+    case 'extras':
+      return {...s,phase:'ready',status:{tone:'ok',text:a.text}}
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
     case 'disconnected':
