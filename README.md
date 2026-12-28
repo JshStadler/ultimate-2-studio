@@ -37,7 +37,7 @@ The diagram and Home brightness sample pulse when the reported battery percentag
 
 Choose Tuning to set the global ring effect. Select a saved profile to tune its Dynamic or Wheel colors, Wheel speed or 24 Custom colors. Activate that profile on the controller to see the result. Default uses the built-in palette. Ring brightness scales the peak RGB channel of the selected profile and effect. 4% gives a peak of 10 on a 0–255 scale. Very low settings can round faint colors to black. Back up first for an exact copy of the original colors. Switch off **Use profile colors** to keep the saved colors and let the controller use its built-in effect instead. For Menu + D-pad adjustments wait for the profile indicator to time out. This fallback needs a physical check on the selected effect.
 
-In custom receiver Elite mode (Home + B), Windows may show a placeholder 10%. Use Home + X for a reading over the actual 8BitDo status interface.
+In custom receiver Elite mode (Home + B), the original receiver build can report a placeholder 10%. The 500 Hz battery build sends four Xbox levels (1–5%, 6–20%, 21–60%, 61–100%). Windows can show the top band as 100%. Use Home + X for the actual 8BitDo percentage.
 
 ## Build and test
 

@@ -2,7 +2,7 @@ const topics = [
   ['2.4 GHz receiver', 'Set the rear switch to 2.4G. Start from power off and hold the mode button while pressing Home.', [
     ['Home', 'Recall the last radio mode.'],
     ['Home + X', 'Regular XInput at 1,000 Hz for Studio and most PC games.'],
-    ['Home + B', 'Xbox Elite at 500 Hz with the custom receiver. Battery apps can show a placeholder 10%. Use Home + X for the actual reading. For independent paddles, clear duplicate assignments and enable Xbox Extended Feature Support in Steam.'],
+    ['Home + B', 'Xbox Elite at 500 Hz with the custom receiver. With the battery update, Windows shows four levels. The top band (above 60%) may appear as 100%. Older builds can show 10%. Use Home + X for the actual percentage. For independent paddles, clear duplicate assignments and enable Xbox Extended Feature Support in Steam.'],
     ['LB + RB + Menu (+)', 'In B mode, hold for 1.5 seconds to toggle between Elite and DInput. Choose DInput for gyro. Replugging the receiver resets this toggle to Elite.'],
     ['Home + Y', 'Switch Pro mode.'],
     ['Pair for 3 seconds', 'To re-pair, unplug the receiver, turn on the controller in 2.4G, hold Pair, then plug the receiver back in.'],
