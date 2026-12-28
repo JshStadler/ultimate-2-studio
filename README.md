@@ -11,17 +11,21 @@ Open the page in desktop Chrome or Edge. Close Ultimate Software and other confi
 * **2.4 GHz** — use the v1.06 receiver and power on with Home + X. The editor queries the paired controller through the receiver. The battery percentage and charging flag come from that controller. The reading refreshes every 30 seconds while the tab is visible and the editor is idle.
 * **USB** — connect the controller directly in XInput mode. The receiver status command is unavailable on this path.
 
-Select **Connect controller** and choose the 8BitDo device. The live gamepad drawing on the landing page works without permission and does not indicate an open configuration session. Choose Profile 1, 2 or 3 in the header. A green dot marks the active slot. Selecting a tab edits that slot. Use the physical profile button to activate a saved slot.
+Select **Connect controller** and choose the 8BitDo device. The live gamepad drawing on the landing page works without permission and does not indicate an open configuration session. Choose Profile 1, 2 or 3 in the header. A green dot marks the active slot. Selecting a tab edits that slot. The physical profile button updates the selected tab within about a second while connected and the page is visible. Default has no editable slot, so the editor keeps the last custom tab open. Purple diamonds mark all non-default button assignments, including saved mappings. Hover over a row for its original assignment. Pending changes appear separately in the review bar.
 
 Back up the 1,592-byte settings record before editing. This file excludes the firmware and separate macro storage. Restoring a record requires a separate compatible tool. After adjusting a mapping, stick, trigger or ring setting, use **Review changes** and **Save to controller**. The editor reads again before writing, checks for unexpected changes, and verifies saved settings by reading them back. Keep power connected and the receiver in range.
 
 Testing includes a read-only local transport connected to a real 1.06 receiver and 1.10 controller. Profile saves were exercised on simulated hardware only.
 
+## Controller lights
+
+With the compatible runtime firmware, connect in XInput mode and open **LEDs → Controller lights**. Set Home brightness (1–15% PWM duty), indicator timeout (1–7 seconds, always on, or off), and battery warning (1–50% or off). Review and save to apply all three across profiles. These options use bytes 505–507 in the 1,592-byte profile record, only when the extension marker and values are recognized. Earlier builds require a one-time firmware update. Other software may reset these bytes. Bluetooth reads a fresh copy on reconnect.
+
 ## Home ring preview
 
 The on-screen simulation is independent of the live battery reading. At or below the selected threshold the ring pulses. When reduced motion is enabled, choose **Play pulse** to opt in. Use **Pause pulse** to stop.
 
-**Firmware builder options** exports a JSON file for the separate experimental edition 1 builder. It has no effect on profile saves. Changing the physical warning threshold or Bluetooth mirroring requires rebuilding and flashing the controller. The site has no firmware flasher, firmware images, backend or analytics.
+**Firmware builder options** exports a JSON file for the separate experimental edition 1 builder. It has no effect on profile saves. Enabling Bluetooth mirroring still requires a separate firmware build. The site has no firmware flasher, firmware images, backend or analytics.
 
 ## Build and test
 

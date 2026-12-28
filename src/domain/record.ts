@@ -178,6 +178,10 @@ export function decode(buf: Uint8Array): ConfigDoc {
     }
     node[path[path.length - 1] as string | number] = getField(buf, off, kind)
   }
+  const packed = buf[506] as number, warning = buf[507] as number
+  if (buf[505] === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
+    out.lights = {brightness: packed & 15, timeout: packed >> 4, warning}
+  }
   return out as unknown as ConfigDoc
 }
 
@@ -213,6 +217,17 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else putField(record, off, kind, next.value)
       changed.push(name)
     }
+  }
+  const lights = (doc as ConfigDoc | null)?.lights
+  if (cur.lights && lights) {
+    for (const key of ['brightness','timeout','warning'] as const) {
+      const v = lights[key]
+      if (!Number.isInteger(v) || v < (key === 'brightness' ? 1 : 0) || v > {brightness:15,timeout:8,warning:50}[key])
+        problems.push('Invalid LED setting')
+      else if (cur.lights[key] !== v) changed.push('lights/'+key)
+    }
+    record[506] = lights.timeout * 16 + lights.brightness
+    record[507] = lights.warning
   }
   view(record).setUint32(CRC_FIELD[0], crc16(record), true)
   return { record, changed, problems }

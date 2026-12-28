@@ -82,6 +82,16 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [jump, setJump] = useState<{ field: string } | null>(null)
   const busy = s.phase === 'busy'
   const snap = s.snap
+  useEffect(() => {
+    if (!session || s.demo || s.phase !== 'ready') return
+    let ended = false
+    const timer = setInterval(async () => {
+      if (document.hidden) return
+      const header = await session.profileHeader().catch(() => null)
+      if (header && !ended) dispatch({type:'hardware',header})
+    }, 850)
+    return () => { ended = true; clearInterval(timer) }
+  }, [session,s.demo,s.phase])
 
   // foco depois do painel montar; perfil vazio não tem o campo
   useEffect(() => {
@@ -224,7 +234,7 @@ export function App({ wiring }: { wiring: Wiring }) {
               </p>
             </section>
             <div className="editing">
-            <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.</p></div>
+            <div className="edithead"><h2>Editing {profileLabel(s.profile)}</h2><p>Choose a control to change. A review button appears when you make a change.{doc.cur_slot===3?' Default is active. Edits apply to the selected custom profile.':''}</p></div>
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
             </div>
           </div>

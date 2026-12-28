@@ -52,6 +52,7 @@ export class ConfigSession {
   }
 
   async disconnect(): Promise<void> {
+    if (this.profileRead) await this.profileRead.catch(() => null)
     if (this.polling) await this.polling.catch(() => null)
     this.drain.stop()
     await this.channel.close()
@@ -65,11 +66,20 @@ export class ConfigSession {
   private polling: ReturnType<ControllerLink['battery']> | null = null
 
   async battery() {
+    if (this.profileRead) await this.profileRead.catch(() => null)
     if (!this.polling) this.polling = this.link.battery().finally(() => { this.polling = null })
     return this.polling
   }
 
+  private profileRead: ReturnType<ControllerLink['profileHeader']> | null = null
+  async profileHeader() {
+    if (this.polling || this.profileRead) return null
+    this.profileRead = this.link.profileHeader().finally(() => { this.profileRead = null })
+    return this.profileRead
+  }
+
   async readConfig(): Promise<Snapshot> {
+    if (this.profileRead) await this.profileRead.catch(() => null)
     if (this.polling) await this.polling.catch(() => null)
     const info = await this.link.info()
     if (!info) throw new NoAnswerError('o controle não respondeu ao pedido de info')

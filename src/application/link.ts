@@ -97,6 +97,12 @@ export class ControllerLink {
     if (!(await this.call(CMD_SET_THEME, { sub: theme }))) throw new NoAnswerError('o controle não confirmou o tema de LED')
   }
 
+  async profileHeader() {
+    const reply = await this.call(CMD_READ, {total:CFG_SIZE, offset:0, length:20})
+    if (!reply || reply.data.length !== 20 || reply.data[16] !== 3 || reply.data[17] || reply.data[19] || (reply.data[18] as number)>3) return null
+    return reply.data
+  }
+
   async readConfig(): Promise<Uint8Array> {
     const buf = new Uint8Array(CFG_SIZE)
     let got = 0

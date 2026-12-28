@@ -1,6 +1,6 @@
 // Estado da tela. Edição fica só aqui (staged) até a confirmação; o controle só vê o plano confirmado.
 import type { Plan, Snapshot } from '../../application/config-session'
-import type { ConfigRecord } from '../../domain/config-record'
+import { ConfigRecord } from '../../domain/config-record'
 import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
 
@@ -25,6 +25,7 @@ export type Action =
   | { type: 'loaded'; snap: Snapshot; demo: boolean; text: string }
   | { type: 'failed'; text: string }
   | { type: 'disconnected' }
+  | { type: 'hardware'; header: Uint8Array }
   | { type: 'profile'; index: ProfileIndex }
   | { type: 'edit'; fn: (doc: ConfigDoc) => void }
   | { type: 'theme'; theme: number }
@@ -39,8 +40,19 @@ export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'busy':
       return { ...s, phase: 'busy', status: { tone: 'info', text: a.text } }
+    case 'hardware': {
+      if (!s.doc || !s.snap || s.phase !== 'ready') return s
+      const active = a.header[18] as number
+      if (s.doc.cur_slot === active || active > 3) return s
+      const bytes = s.snap.record.toBytes()
+      bytes.set(a.header.slice(12,16),12)
+      bytes[18] = active
+      const record = ConfigRecord.fromBytes(bytes)
+      return {...s, profile: active < 3 ? active as ProfileIndex : s.profile,
+        doc:{...s.doc, cur_slot:active, crc_value:record.crc}, snap:{...s.snap,record}}
+    }
     case 'loaded':
-      return { ...s, phase: 'ready', demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
+      return { ...s, phase: 'ready', profile: a.snap.record.toDoc().cur_slot < 3 ? a.snap.record.toDoc().cur_slot as ProfileIndex : 0, demo: a.demo, snap: a.snap, doc: a.snap.record.toDoc(), theme: a.snap.theme, plan: null, status: { tone: 'ok', text: a.text } }
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
     case 'disconnected':

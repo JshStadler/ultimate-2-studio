@@ -37,6 +37,7 @@ export interface Slot {
 }
 
 export interface ConfigDoc {
+  lights?: { brightness: number; timeout: number; warning: number }
   crc_value: number
   gamepad_mode: number
   cur_slot: number

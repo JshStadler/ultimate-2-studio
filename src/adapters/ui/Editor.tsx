@@ -49,7 +49,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} />,
+    buttons: () => <Buttons {...ctx} defaults={defaultSlot(doc,n,"").slots[n].mapping} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
@@ -67,6 +67,26 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
       </div>
       <section className="panel" aria-labelledby="panel-title">
         <h2 id="panel-title">{title}</h2>
+        {panel==='buttons' && slot.flag==='enabled' && <p className="custom-note">◆ Custom mapping · Hover for the default</p>}
+        {panel==='leds' && doc.lights && (
+          <fieldset className="card runtime">
+            <legend>Controller lights · all profiles</legend>
+            {(['brightness','timeout','warning'] as const).map(key=>{
+              const value = doc.lights?.[key] ?? 0
+              const label = {brightness:'Home brightness',timeout:'Profile light timeout',warning:'Battery warning'}[key]
+              return <label key={key}>{label}
+                <select value={value} onChange={e=>{
+                  const next=Number(e.target.value)
+                  dispatch({type:'edit',fn:d=>{ if(d.lights) d.lights[key]=next }})
+                }}>
+                  {Array.from({length:{brightness:15,timeout:9,warning:51}[key]},(_,i)=>i+(key==='brightness'?1:0)).map(v=>
+                    <option key={v} value={v}>{key==='timeout'?(v===0?'Always on':v===8?'Off':v+' s'):v===0?'Off':v+'%'}</option>)}
+                </select>
+              </label>
+            })}
+            <p className="hint">Use Review changes to save. These settings also apply to Bluetooth after reconnecting.</p>
+          </fieldset>
+        )}
         {slot.flag !== 'enabled' && empty}
         {(slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
       </section>
@@ -82,7 +102,7 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-function Buttons({ slot, edit, dirty }: Ctx) {
+function Buttons({ slot, edit, dirty, defaults }: Ctx & {defaults: Slot['mapping']}) {
   return (
     <div className="groups">
       {GROUPS.map(([group, buttons]) => (
@@ -92,7 +112,7 @@ function Buttons({ slot, edit, dirty }: Ctx) {
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
             return (
-              <div key={b} className="remap" translate="no" {...mark(dirty(`mapping/${b}`))}>
+              <div key={b} className="remap" data-custom={value!==defaults[b] || undefined} title={value!==defaults[b] ? 'Default · '+defaults[b] : undefined} translate="no" {...mark(dirty(`mapping/${b}`))}>
                 <label htmlFor={`map-${b}`} className="key">{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
                 <span className="to" aria-hidden="true">{ICONS.arrow}</span>
                 <select id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
