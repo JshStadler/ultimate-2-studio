@@ -32,6 +32,8 @@ const topics = [
     ['Per profile', 'Mappings, stick deadzones and ranges, trigger ranges, inversion, swaps, rumble and stick lighting colors are stored separately for each custom profile.'],
     ['Battery saver', 'Open Tuning and set Battery warning. Turn rumble and RGB suppression on independently. Zero disables both. USB and dock power restore normal output.'],
     ['Stick activity', 'Under Tuning, enable Sticks keep the controller awake to count steady deflection as activity. The normal sleep timer still runs at rest.'],
+    ['Bluetooth processor rest', 'On supported firmware, open Tuning → Sleep. This experimental switch starts off. Save over XInput and restart on Bluetooth. Compare the same game, lights and rumble with it off and on. USB and 2.4 GHz stay unchanged.'],
+    ['Lost Bluetooth signal', 'The processor rest update resets the inactivity counter after a Bluetooth link timeout, even with processor rest off. Disconnecting from the host can still power the controller off.'],
     ['Shared settings', 'Home brightness, battery warning, profile light timeout and the stick ring effect are shared across profiles.'],
     ['Profiles 1–3', 'Edit over XInput. Changes automatically apply after 0.4 seconds. Bluetooth loads your PC mappings without macros. Reconnect Bluetooth after saving. Earlier builds and disabled profiles start on Default.'],
     ['Extra + action + Square', 'Hold PL, PR, L4 or R4 and the button to copy, then press Square. For example, hold PR and A and press Square.'],

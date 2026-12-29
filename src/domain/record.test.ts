@@ -336,3 +336,29 @@ it('stores independent power choices in tagged padding and preserves neighboring
   expect(decode(b).power).toBeUndefined()
   expect(encode(doc,b).record[1275]).toBe(0xbf)
 })
+
+it('writes only the BT rest flag and checksum on tagged records',()=>{
+  const b=new Uint8Array(CFG_SIZE)
+  b[16]=3
+  b.set([0xa2,7,20],505)
+  b.set([0xd5,10,10],1257)
+  b.set([0x73,0xbf],1274)
+  b.set([11,0x52,0x54,0xa0],1288)
+  const doc=decode(b)
+  expect(doc.power?.btRest).toBe(false)
+  const power={...doc.power,btRest:true}
+  const r=encode({power},b)
+  expect(r.problems).toEqual([])
+  expect(r.changed).toEqual(['power/btRest'])
+  expect(recordProblem(r.record,b)).toBeNull()
+  expect(decode(r.record).power?.btRest).toBe(true)
+  for(let i=0;i<b.length;i++)if(i!==1291 && (i<CRC_FIELD[0] || i>=CRC_FIELD[1]))
+    expect(r.record[i]).toBe(b[i])
+  expect(encode(doc,r.record).record[1291]).toBe(0xa0)
+  expect(encode({power:{...power,btRest:1}},b).problems).toHaveLength(1)
+  for(const marker of [[0,0,0],[0x52,0x54,0xa2],[0xff,0xff,0xff],[0x52,0x55,0xa0]]){
+    b.set(marker,1289)
+    expect(decode(b).power?.btRest).toBeUndefined()
+    expect([...encode({power},b).record.slice(1289,1292)]).toEqual(marker)
+  }
+})

@@ -196,8 +196,12 @@ export function decode(buf: Uint8Array): ConfigDoc {
       })
       out.defaults={left,right,mapping}
       const flags=buf[1275] as number
-      if(buf[1274]===0x73 && (flags&0xf8)===0xb8)
-        out.power={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4)}
+      if(buf[1274]===0x73 && (flags&0xf8)===0xb8) {
+        const rest=buf[1291]
+        const supported=buf[1289]===0x52 && buf[1290]===0x54 && (rest===0xa0 || rest===0xa1)
+        out.power={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4),
+          ...(supported ? {btRest:rest===0xa1} : {})}
+      }
     }
   } else if (marker === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
     out.lights = {brightness: packed & 15, timeout: packed >> 4, warning}
@@ -246,6 +250,13 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else if(cur.power[key]!==power[key]) changed.push('power/'+key)
     }
     record[1275]=0xb8 | Number(power.muteRumble) | (Number(power.darkRings)<<1) | (Number(power.stickAwake)<<2)
+    if(cur.power.btRest!==undefined && power.btRest!==undefined && cur.power.btRest!==power.btRest){
+      if(typeof power.btRest!=='boolean') problems.push('Invalid Bluetooth rest setting')
+      else {
+        changed.push('power/btRest')
+        record[1291]=power.btRest ? 0xa1 : 0xa0
+      }
+    }
   }
   const defaults=(doc as ConfigDoc | null)?.defaults
   if(cur.defaults && defaults){

@@ -45,3 +45,9 @@ Use Node 24 and npm. Run `npm ci`, `npm run build`, `npm run lint` and `npm test
 
 
 For an Android button test, open the landing page and press any button in a browser with standard Gamepad API mapping. Press the button you assigned and then its paddle. The same last input should be displayed for both. WebHID access is unnecessary for this test. The [shared-profile preview](https://jshstadler.github.io/ultimate-2-studio/?profiles=shared) preselects Bluetooth mirroring in the exported file.
+
+## Bluetooth processor rest
+
+With the experimental rest update, **Tuning → Sleep → Bluetooth processor rest** starts off. Connect through USB or the receiver in XInput, save the switch and restart the controller in Bluetooth mode. The setting is shared by all Bluetooth slots. The controller skips rest on external power and during active rumble. The switch requests the feature. Studio cannot measure the actual time spent resting or power saved.
+
+The same firmware independently resets the idle timer on a Bluetooth connection timeout. It retains the normal behavior for deliberate disconnects. To compare the rest setting, keep the same device, game, brightness and rumble settings. Check reconnects, stick movement and short button presses before comparing battery drain.

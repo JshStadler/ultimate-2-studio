@@ -127,6 +127,11 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
             <Switch label="Sticks keep the controller awake" checked={doc.power.stickAwake}
               onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.stickAwake=v}})}/>
             <p className="hint">Holding either stick past 12.5% on any axis counts as activity while connected. Resting the controller on a stick can keep it awake.</p>
+            {doc.power.btRest!==undefined && <>
+              <Switch label="Bluetooth processor rest" checked={doc.power.btRest}
+                onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.btRest=v}})}/>
+              <p className="hint">Experimental · Battery power only. Pauses briefly between Bluetooth events. Power off and restart in Bluetooth mode to apply. If input stutters, reconnect in XInput and turn this off.</p>
+            </>}
           </fieldset>
         </>}
         {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
