@@ -21,6 +21,7 @@ for (const commit of git('log', '-2', '--format=%H', '--', 'docs/index.html').sp
   }
 }
 for (const f of current) copyFileSync('dist/assets/' + f, 'docs/assets/' + f)
+copyFileSync('dist/favicon.svg', 'docs/favicon.svg')
 copyFileSync('dist/index.html', 'docs/index.html')
 for (const f of git('ls-files', '--', 'docs/assets').split('\n')) {
   const name = f.slice('docs/assets/'.length)
