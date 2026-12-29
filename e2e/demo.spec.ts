@@ -205,7 +205,7 @@ test('Bluetooth check reads the standard percentage and releases the client', as
     } })
   })
   await page.goto('./')
-  await page.getByText('Bluetooth battery check', {exact:true}).click()
+  await page.getByText('Bluetooth settings & battery', {exact:true}).click()
   await page.getByRole('button', { name: 'Read battery' }).click()
   await expect(page.getByText('Battery 89% · Bluetooth LE')).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
@@ -230,4 +230,43 @@ test('slider waits for release before starting its auto-apply delay', async ({ p
   await expect(page.getByRole('status')).toHaveText('Saved and verified.')
   await slider.press('Home')
   await expect(slider).toHaveValue('0')
+})
+
+test('Bluetooth trial reads the active profile, refreshes and keeps editing separate', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 })
+  await page.addInitScript(() => {
+    const base = '97b53e69-64e6-4b15-b160-eafe5090a82a'
+    let count = 0
+    Object.defineProperty(navigator, 'bluetooth', { value: {
+      requestDevice: async ({ optionalServices }: {optionalServices: string[]}) => {
+        if (++count > 1 || !optionalServices.includes(base)) throw new Error()
+        return { gatt: {
+          connect: async () => ({
+            getPrimaryService: async (id: string) => ({
+              getCharacteristic: async (key: string) => ({
+                readValue: async () => {
+                  if (id === 'battery_service') return new DataView(Uint8Array.of(87).buffer)
+                  if (id !== base) throw new Error()
+                  const fields = [[85,50,83,1],[7],[document.body.dataset.released ? 0 : 3],[162,2,20],[115,191],[82,76,60]]
+                  const bytes = fields[parseInt(key.slice(-4), 16) - 0xa82b]
+                  if (!bytes) throw new Error()
+                  return new DataView(Uint8Array.from(bytes).buffer)
+                },
+              }),
+            }),
+          }),
+          disconnect: () => { document.body.dataset.released = 'yes' },
+        } }
+      },
+    } })
+  })
+  await page.goto('./')
+  await page.getByText('Bluetooth settings & battery', {exact:true}).click()
+  await page.getByRole('button', {name:'Read settings'}).click()
+  const panel = page.locator('.bt-panel')
+  for (const text of ['Xbox Elite','← Left','Default','60 s','2%','20%'])
+    await expect(panel.getByText(text,{exact:true})).toBeVisible()
+  await panel.getByRole('button',{name:'Refresh'}).click()
+  await expect(panel.getByText('Profile 1',{exact:true})).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
