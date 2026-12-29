@@ -1,3 +1,4 @@
+import { bluetoothGamepad, readPairedPad } from '../bluetooth-hid'
 import { useState } from 'react'
 import { readController, windowsReading, studio, type BluetoothDevice, type Reader, type Reading } from '../bluetooth'
 
@@ -36,7 +37,33 @@ function BrowserBluetooth() {
   const [device, setDevice] = useState<BluetoothDevice>()
   const [result, setResult] = useState<Reading>()
   const reader = (navigator as Navigator & { bluetooth?: Reader }).bluetooth
-  if (!reader?.requestDevice) return null
+  const [hidPad, setHidPad] = useState<HIDDevice>()
+  const [waitingInput, setWaitingInput] = useState(false)
+  const hid = navigator.hid
+  if (!reader?.requestDevice && !hid?.requestDevice) return null
+
+  async function readInput(previous?: HIDDevice) {
+    setBusy(true)
+    setDevice(undefined)
+    setSaved(undefined)
+    setResult(undefined)
+    setName('')
+    setHidPad(undefined)
+    try {
+      const pad = previous ?? (await hid.requestDevice({ filters: [bluetoothGamepad] }))[0]
+      if (!pad) return setResult({ note: 'No 8BitDo gamepad selected. Xbox Elite uses a different report. Keep your existing pairing and use a spare slot for 8BitDo mode.' })
+      setWaitingInput(true)
+      setName(pad.productName)
+      setResult(await readPairedPad(pad))
+      setHidPad(pad)
+    } catch (error) {
+      setResult({note: error instanceof Error && error.name === 'Error' ? error.message :
+        'Could not open the gamepad. Check browser device permissions and try again.'})
+    } finally {
+      setWaitingInput(false)
+      setBusy(false)
+    }
+  }
 
   async function listSaved(bluetooth: Reader) {
     if (!bluetooth.getDevices) return
@@ -44,6 +71,7 @@ function BrowserBluetooth() {
     setResult(undefined)
     setName('')
     setDevice(undefined)
+    setHidPad(undefined)
     try {
       const allowed = await bluetooth.getDevices()
       setSaved(allowed.filter(d => /^(Xbox|8BitDo)/i.test(d.name ?? '')))
@@ -60,6 +88,7 @@ function BrowserBluetooth() {
     setResult(undefined)
     setName('')
     setDevice(undefined)
+    setHidPad(undefined)
     let selected = previous
     try {
       selected ??= await bluetooth.requestDevice({
@@ -95,8 +124,16 @@ function BrowserBluetooth() {
   return (
     <details className="udev bt-panel">
       <summary>Bluetooth settings &amp; battery</summary>
-      <p>The button test uses gamepad input. Reading settings needs a separate Bluetooth connection and the Studio firmware. Use USB or receiver XInput for edits.</p>
-      <p>If Windows connects first, the controller may stop advertising. {reader.getDevices && 'Try Saved controllers first. '}To scan, turn it off, choose Read settings, then power it on in your saved slot. Choose Xbox Wireless Controller or 8BitDo. The list can include other battery devices. If you only see an address, check it against your controller before pairing.</p>
+      {hid && <>
+        <p><strong>Already paired in 8BitDo mode?</strong> Read the battery from gamepad input. Choose the 8BitDo pad and move a stick. Xbox Elite omits the battery from this report.</p>
+        <div className="bt-actions">
+          <button type="button" disabled={busy} onClick={() => readInput()}>Read paired 8BitDo battery</button>
+          {hidPad && <button type="button" disabled={busy} onClick={() => readInput(hidPad)}>Refresh battery</button>}
+        </div>
+      </>}
+      {reader?.requestDevice && <>
+      <p><strong>Xbox Elite or 8BitDo settings</strong> · Read-only with Studio firmware. Use USB or receiver XInput for edits.</p>
+      <p>Button input works separately. If the controller stops advertising after connecting, the Bluetooth picker may be empty. {reader.getDevices && 'Try Saved controllers first. '}Start the scan before powering on the controller. Choose Xbox Wireless Controller or 8BitDo.</p>
       <p><label><input type="checkbox" checked={allDevices} disabled={busy}
         onChange={event => setAllDevices(event.target.checked)} /> Show all Bluetooth devices</label></p>
       <div className="bt-actions">
@@ -112,9 +149,10 @@ function BrowserBluetooth() {
             {pad.name}{saved.length > 1 ? ' · ' + (i + 1) : ''}
           </button>)}</div>}
       </>}
+      </>}
       <div role="status">
         {name && <p>Selected device · <bdi>{name}</bdi></p>}
-        {busy && <p>Waiting for the controller…</p>}
+        {busy && <p>{waitingInput ? 'Move a stick now.' : 'Waiting for the controller…'}</p>}
         {result && <Fields result={result} />}
         {result?.settings && <p>Read-only snapshot. Refresh after changing profiles.</p>}
       </div>

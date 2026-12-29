@@ -298,3 +298,37 @@ test('Bluetooth reads an authorized controller without scanning or opening unrel
   await expect(page.getByText(/previously allowed only battery/)).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
 })
+
+test('Bluetooth gamepad battery uses the existing HID connection without a BLE scan', async ({ page }) => {
+  await page.addInitScript(() => {
+    let count = 0
+    const pad = Object.assign(new EventTarget(), {
+      vendorId: 0x2dc8, productId: 0x6012, productName:'8BitDo Ultimate 2 Wireless',
+      collections:[{usagePage:1,usage:5}], opened:false,
+      async open() {
+        setTimeout(() => {
+          const data = new DataView(new ArrayBuffer(33))
+          data.setUint16(11, 0x6012, true)
+          data.setUint8(13, 75 + count++)
+          pad.dispatchEvent(Object.assign(new Event('inputreport'), {reportId:1,data}))
+        }, 20)
+      },
+      async close() { document.body.dataset.closed = String(count) },
+    })
+    Object.defineProperty(navigator, 'bluetooth', { value: undefined })
+    Object.defineProperty(navigator, 'hid', { value: {
+      requestDevice: async ({filters}: {filters:HIDDeviceFilter[]}) => {
+        if (count || filters.length !== 1 || filters[0]?.vendorId !== 0x2dc8 ||
+          filters[0]?.productId !== 0x6012 || filters[0]?.usage !== 5) throw new Error()
+        return [pad]
+      },
+    } })
+  })
+  await page.goto('./')
+  await page.getByText('Bluetooth settings & battery', {exact:true}).click()
+  await page.getByRole('button', {name:'Read paired 8BitDo battery'}).click()
+  await expect(page.getByText(/Battery 75%/)).toBeVisible()
+  await page.getByRole('button', {name:'Refresh battery'}).click()
+  await expect(page.getByText(/Battery 76%/)).toBeVisible()
+  await expect(page.locator('body')).toHaveAttribute('data-closed', '2')
+})
