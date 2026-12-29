@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { readController, studio } from './bluetooth'
+import { readController, studio, windowsReading } from './bluetooth'
 
 const defaults = [[85,50,83,1], [1], [1], [160,0,0], [115,184], [82,76,0]]
 function fake(fields = defaults, level = 0, missing = false) {
@@ -21,6 +21,13 @@ function fake(fields = defaults, level = 0, missing = false) {
 }
 
 describe('Bluetooth snapshot', () => {
+  it('decodes the local reader with the same schema as Web Bluetooth', async () => {
+    const {device} = fake([[85,50,83,1],[8],[0],[162,2,20],[115,191],[82,73,196]],80)
+    expect(windowsReading('553253010800A2021473BF5249C450')).toEqual(await readController(device,true))
+    expect(windowsReading('553253010800A2021473BF5249C4FF').battery).toBeUndefined()
+    for (const bad of ['', '553253010800A2021473BF5249C465', '553253020800A2021473BF5249C450', '553253010804A2021473BF5249C450'])
+      expect(() => windowsReading(bad)).toThrow()
+  })
   it('reads 8BitDo settings with a zero battery value', async () => {
     const { device, disconnect } = fake()
     const result = await readController(device,true)

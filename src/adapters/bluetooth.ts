@@ -27,6 +27,24 @@ export async function readSettings(service: Service): Promise<Reading['settings'
   const lights = await read(service, uuid(4), 3)
   const saver = await read(service, uuid(5), 2)
   const idle = await read(service, uuid(6), 3)
+  return formatSettings(mode, profile, lights, saver, idle)
+}
+
+// A local Windows launcher can read the same fields using the paired GATT
+// connection even when the controller is no longer advertising.
+export function windowsReading(hex: string): Reading {
+  if (!/^55325301[0-9a-f]{22}$/i.test(hex)) throw new Error('Invalid Bluetooth snapshot')
+  const byte = (i: number) => parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+  const battery = byte(14)
+  if (battery > 100 && battery !== 255) throw new Error('Invalid battery')
+  return {
+    battery: battery === 255 ? undefined : battery,
+    settings: formatSettings(byte(4), byte(5), i => byte(6 + i), i => byte(9 + i), i => byte(11 + i)),
+  }
+}
+
+type Bytes = (i: number) => number
+function formatSettings(mode: number, profile: number, lights: Bytes, saver: Bytes, idle: Bytes): Reading['settings'] {
   if (mode < 1 || mode > 8 || profile > 3) throw new Error('Invalid controller state')
   const timeout = lights(0) - 0xa0
   const timeoutText = timeout === 0 ? 'Always on' : timeout === 8 ? 'Off' : timeout + ' s'

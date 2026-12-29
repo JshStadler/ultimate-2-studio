@@ -1,7 +1,34 @@
 import { useState } from 'react'
-import { readController, studio, type BluetoothDevice, type Reader, type Reading } from '../bluetooth'
+import { readController, windowsReading, studio, type BluetoothDevice, type Reader, type Reading } from '../bluetooth'
+
+function Fields({ result }: { result: Reading }) {
+  return <>
+    {result.battery !== undefined && <p className="bt-level">Battery {result.battery}% · Bluetooth LE</p>}
+    {result.note && <p>{result.note}</p>}
+    {result.settings && <dl>{result.settings.map(([label, value]) =>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+  </>
+}
+
+function WindowsSnapshot({ data }: { data: string }) {
+  const [stamp, hex] = data.split('.')
+  let reading: Reading
+  try { reading = windowsReading(hex ?? '') }
+  catch { return <p role="alert">Invalid snapshot. Run Bluetooth Studio again.</p> }
+  return <details className="udev bt-panel" open>
+    <summary>Bluetooth settings &amp; battery</summary>
+    <p>Windows snapshot · {new Date(Number(stamp)).toLocaleString()}</p>
+    <Fields result={reading} />
+    <p>Buttons update live. Run Bluetooth Studio again for fresh settings and battery. Use USB or receiver XInput for edits.</p>
+  </details>
+}
 
 export function BluetoothBattery() {
+  const data = location.protocol === 'file:' && document.getElementById('root')?.dataset.bluetooth
+  return data ? <WindowsSnapshot data={data} /> : <BrowserBluetooth />
+}
+
+function BrowserBluetooth() {
   const [busy, setBusy] = useState(false)
   const [allDevices, setAllDevices] = useState(false)
   const [saved, setSaved] = useState<BluetoothDevice[]>()
@@ -68,8 +95,8 @@ export function BluetoothBattery() {
   return (
     <details className="udev bt-panel">
       <summary>Bluetooth settings &amp; battery</summary>
-      <p>Choose your Xbox or 8BitDo controller. Settings require the Bluetooth trial firmware. Use USB or receiver XInput for edits.</p>
-      <p>Already playing over Bluetooth? A connected controller can stop appearing in scans. {reader.getDevices && 'Try Saved controllers first. '}To scan, turn it off, choose Read settings, then power it on in your saved slot. Choose Xbox Wireless Controller or 8BitDo. The list can include other battery devices. If you only see an address, check it against your controller before pairing.</p>
+      <p>The button test uses gamepad input. Reading settings needs a separate Bluetooth connection and the Studio firmware. Use USB or receiver XInput for edits.</p>
+      <p>If Windows connects first, the controller may stop advertising. {reader.getDevices && 'Try Saved controllers first. '}To scan, turn it off, choose Read settings, then power it on in your saved slot. Choose Xbox Wireless Controller or 8BitDo. The list can include other battery devices. If you only see an address, check it against your controller before pairing.</p>
       <p><label><input type="checkbox" checked={allDevices} disabled={busy}
         onChange={event => setAllDevices(event.target.checked)} /> Show all Bluetooth devices</label></p>
       <div className="bt-actions">
@@ -88,13 +115,8 @@ export function BluetoothBattery() {
       <div role="status">
         {name && <p>Selected device · <bdi>{name}</bdi></p>}
         {busy && <p>Waiting for the controller…</p>}
-        {result?.battery !== undefined && <p className="bt-level">Battery {result.battery}% · Bluetooth LE</p>}
-        {result?.note && <p>{result.note}</p>}
-        {result?.settings && <>
-          <dl>{result.settings.map(([label, value]) =>
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          <p>Read-only snapshot. Refresh after changing profiles.</p>
-        </>}
+        {result && <Fields result={result} />}
+        {result?.settings && <p>Read-only snapshot. Refresh after changing profiles.</p>}
       </div>
     </details>
   )
