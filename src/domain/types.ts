@@ -37,7 +37,7 @@ export interface Slot {
 }
 
 export interface ConfigDoc {
-  power?: { muteRumble:boolean; darkRings:boolean; stickAwake:boolean; ringIdle?:number }
+  power?: { muteRumble:boolean; darkRings:boolean; stickAwake:boolean; ringIdle?:number; dockBrightness?:number }
   defaults?: { left: number; right: number; mapping: Record<string,string> }
   lights?: { brightness: number; timeout: number; warning: number }
   crc_value: number

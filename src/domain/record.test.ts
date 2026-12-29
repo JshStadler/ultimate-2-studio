@@ -380,3 +380,31 @@ it('edits only tagged idle ring delays and leaves unsupported firmware alone',()
     expect([...encode(doc,b).record.slice(1289,1292)]).toEqual(marker)
   }
 })
+
+it('isolates dock levels from idle, power and legacy settings',()=>{
+  const b=new Uint8Array(CFG_SIZE)
+  b[16]=3
+  b.set([0xa2,7,20],505)
+  b.set([0xd5,10,10],1257)
+  b.set([0x73,0xbf],1274)
+  b.set([0x52,0x80,30],1289)
+  const doc=decode(b)
+  expect(doc.power?.dockBrightness).toBe(0)
+  for(let level=0;level<=100;level++){
+    const r=encode({power:{...doc.power,dockBrightness:level}},b)
+    expect(r.problems).toEqual([])
+    const expected=b.slice()
+    expected[1290]=128+level
+    new DataView(expected.buffer).setUint32(12,crc16(expected),true)
+    expect(r.record).toEqual(expected)
+    expect(decode(r.record).power).toEqual({...doc.power,dockBrightness:level})
+  }
+  for(const bad of [-1,0.1,101,null,'15']){
+    expect(encode({power:{...doc.power,dockBrightness:bad}},b).problems).toHaveLength(1)
+  }
+  for(const tag of [0,76,127,229,255]){
+    b[1290]=tag
+    expect(decode(b).power?.dockBrightness).toBeUndefined()
+    expect(encode(doc,b).record[1290]).toBe(tag)
+  }
+})

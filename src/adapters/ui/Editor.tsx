@@ -107,6 +107,16 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
                 {key==='brightness' && !value && <p role="alert" className="light-warning">At 0% the Home ring stays dark, including the low-battery warning. Reconnect by USB to turn it back on.</p>}
               </div>
             })}
+            {doc.power?.dockBrightness!==undefined && <div className="light-slider">
+              <label htmlFor="light-dock">Dock brightness<strong aria-hidden="true">{doc.power.dockBrightness ? doc.power.dockBrightness+'%' : 'Off'}</strong></label>
+              <input id="light-dock" type="range" min={0} max={100} step={1} value={doc.power.dockBrightness}
+                aria-valuetext={doc.power.dockBrightness ? doc.power.dockBrightness+'%' : 'Off'}
+                onChange={e=>{
+                  const level=+e.target.value
+                  dispatch({type:'edit',fn:d=>{if(d.power)d.power.dockBrightness=level}})
+                }} style={{'--p':doc.power.dockBrightness+'%'} as CSSProperties} />
+              <p className="hint">Applies on the next docking. At 0% the dock light stays off. At 100% it uses the original fade.</p>
+            </div>}
             {doc.lights.warning>0 && doc.lights.brightness>0 && <p className="hint">On battery power, the Home ring pulses at {doc.lights.warning}% or below.</p>}
             <p className="hint">The preview follows the reported battery level, even on USB. Reconnect Bluetooth to load saved changes.</p>
           </fieldset>

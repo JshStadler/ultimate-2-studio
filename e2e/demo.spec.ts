@@ -205,3 +205,19 @@ test('slider waits for release before starting its auto-apply delay', async ({ p
   await slider.press('Home')
   await expect(slider).toHaveValue('0')
 })
+
+test('dock lighting can be saved and turned off independently',async({page})=>{
+  await demo(page)
+  await page.getByRole('button',{name:'Tuning',exact:true}).click()
+  const dock=page.getByRole('slider',{name:'Dock brightness'})
+  await expect(dock).toHaveValue('0')
+  const home=await page.locator('#light-brightness').inputValue()
+  for (const [key,value] of [['End','100'],['Home','0']] as const) {
+    await dock.press(key)
+    await expect(dock).toHaveValue(value)
+    await expect(page.getByRole('status')).toHaveText('Saved and verified.')
+    await page.getByRole('button',{name:'Reload',exact:true}).click()
+    await expect(dock).toHaveValue(value)
+    await expect(page.locator('#light-brightness')).toHaveValue(home)
+  }
+})

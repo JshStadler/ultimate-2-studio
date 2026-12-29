@@ -200,8 +200,11 @@ export function decode(buf: Uint8Array): ConfigDoc {
       if(buf[1274]===0x73 && (flags&0xf8)===0xb8){
         const power:NonNullable<ConfigDoc['power']>={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4)}
         const delay=buf[1291] as number
-        if(buf[1289]===0x52 && buf[1290]===0x4c && RING_IDLE.includes(delay))
-          power.ringIdle=delay
+        const dock=(buf[1290] as number)-0x80
+        if(buf[1289]===0x52 && RING_IDLE.includes(delay)){
+          if(dock>=0 && dock<=100)power.dockBrightness=dock
+          if(buf[1290]===0x4c || power.dockBrightness!==undefined)power.ringIdle=delay
+        }
         out.power=power
       }
     }
@@ -256,6 +259,14 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else {
         record[1291]=power.ringIdle
         changed.push('power/ringIdle')
+      }
+    }
+    const dock=power.dockBrightness
+    if(cur.power.dockBrightness!==undefined && dock!==undefined && dock!==cur.power.dockBrightness){
+      if(!Number.isInteger(dock) || dock<0 || dock>100) problems.push('Invalid dock brightness')
+      else {
+        record[1290]=0x80+dock
+        changed.push('power/dockBrightness')
       }
     }
     record[1275]=0xb8 | Number(power.muteRumble) | (Number(power.darkRings)<<1) | (Number(power.stickAwake)<<2)
