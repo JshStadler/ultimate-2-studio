@@ -5,6 +5,7 @@ const topics = [
     ['Home + B', 'DInput at 1,000 Hz with gyro, analog triggers and four extra buttons.'],
     ['Home + Y', 'Switch Pro at 125 Hz with digital triggers on the updated receiver.'],
     ['Home + A', 'Xbox Elite at 500 Hz. Clear duplicate mappings and enable Xbox Extended Feature Support in Steam for independent paddles. Windows shows four battery levels. Above 60% can appear as 100%.'],
+    ['View (−) + Menu (+)', 'Mouse trial receiver only. In XInput, hold both for 1 second and release to switch between gamepad and mouse. The right stick moves the pointer and the left stick scrolls. RT is left click and LT is right click. Release both triggers when switching. Gamepad input pauses in mouse mode.'],
     ['Pair for 3 seconds', 'To re-pair, unplug the receiver, turn on the controller in 2.4G, hold Pair, then plug the receiver back in.'],
   ]],
   ['Wired USB', 'Hold a button while plugging in the cable. X, B and Y save your wired choice separately.', [
