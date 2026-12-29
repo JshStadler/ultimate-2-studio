@@ -337,54 +337,20 @@ it('stores independent power choices in tagged padding and preserves neighboring
   expect(encode(doc,b).record[1275]).toBe(0xbf)
 })
 
-it('writes only the BT rest flag and checksum on tagged records',()=>{
+it('ignores obsolete power options and preserves the original padding on edits',()=>{
   const b=new Uint8Array(CFG_SIZE)
   b[16]=3
   b.set([0xa2,7,20],505)
   b.set([0xd5,10,10],1257)
   b.set([0x73,0xbf],1274)
-  b.set([11,0x52,0x54,0xa0],1288)
-  const doc=decode(b)
-  expect(doc.power?.btRest).toBe(false)
-  const power={...doc.power,btRest:true}
-  const r=encode({power},b)
-  expect(r.problems).toEqual([])
-  expect(r.changed).toEqual(['power/btRest'])
-  expect(recordProblem(r.record,b)).toBeNull()
-  expect(decode(r.record).power?.btRest).toBe(true)
-  for(let i=0;i<b.length;i++)if(i!==1291 && (i<CRC_FIELD[0] || i>=CRC_FIELD[1]))
-    expect(r.record[i]).toBe(b[i])
-  expect(encode(doc,r.record).record[1291]).toBe(0xa0)
-  expect(encode({power:{...power,btRest:1}},b).problems).toHaveLength(1)
-  for(const marker of [[0,0,0],[0x52,0x54,0xa2],[0xff,0xff,0xff],[0x52,0x55,0xa0]]){
+  for(const marker of [[0x52,0x54,0xa1],[0x52,0x49,0xc7],[0x52,0x49,0xc4]]){
     b.set(marker,1289)
-    expect(decode(b).power?.btRest).toBeUndefined()
-    expect([...encode({power},b).record.slice(1289,1292)]).toEqual(marker)
-  }
-})
-
-it('round trips idle-only rest options and preserves other settings',()=>{
-  const b=new Uint8Array(CFG_SIZE)
-  b[16]=3
-  b.set([0xa2,7,20],505)
-  b.set([0xd5,10,10],1257)
-  b.set([0x73,0xbf],1274)
-  b.set([0x52,0x49,0xc4],1289)
-  const doc=decode(b)
-  for(let bits=0;bits<16;bits++){
-    const power={...doc.power,btRest:!!(bits&1),rfRest:!!(bits&2),restDelay:[5,10,30,60][bits>>2]}
-    const r=encode({power},b)
+    const doc=decode(b)
+    expect(doc.power).toEqual({stickAwake:true,darkRings:true,muteRumble:true})
+    const r=encode({power:{...doc.power,stickAwake:false,btRest:true,rfRest:true,restDelay:30}},b)
     expect(r.problems).toEqual([])
-    expect(r.record[1291]).toBe(0xc0+bits)
-    expect(decode(r.record).power).toEqual(power)
-    expect(encode(doc,r.record).record[1291]).toBe(0xc4)
-    expect([...r.record.slice(16,1291)]).toEqual([...b.slice(16,1291)])
-    expect([...r.record.slice(1292)]).toEqual([...b.slice(1292)])
+    expect(r.changed).toEqual(['power/stickAwake'])
+    expect(r.record[1275]).toBe(0xbb)
+    expect([...r.record.slice(1289,1292)]).toEqual(marker)
   }
-  const invalid=encode({power:{...doc.power,btRest:1,rfRest:null,restDelay:0}},b)
-  expect(invalid.problems).toHaveLength(3)
-  expect(invalid.record[1291]).toBe(0xc4)
-  b[1291]=0xd4
-  expect(decode(b).power?.rfRest).toBeUndefined()
-  expect(encode(doc,b).record[1291]).toBe(0xd4)
 })

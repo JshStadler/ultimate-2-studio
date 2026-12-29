@@ -46,10 +46,6 @@ Use Node 24 and npm. Run `npm ci`, `npm run build`, `npm run lint` and `npm test
 
 For an Android button test, open the landing page and press any button in a browser with standard Gamepad API mapping. Press the button you assigned and then its paddle. The same last input should be displayed for both. WebHID access is unnecessary for this test. The [shared-profile preview](https://jshstadler.github.io/ultimate-2-studio/?profiles=shared) preselects Bluetooth mirroring in the exported file.
 
-## Idle processor rest
+## Inactivity and reconnection
 
-In **Tuning → Sleep**, choose Bluetooth and 2.4 GHz independently. **Rest after** sets a shared 5, 10, 30 or 60 second delay for all profiles. Both switches default to off on a new install. Upgrades keep the previous Bluetooth preference and start with 2.4 GHz rest off and a 10 second delay. Earlier firmware with the Bluetooth-only feature still shows its original switch.
-
-Save over USB or receiver XInput, then restart. The controller can pause briefly between events while connected on battery power. Held buttons, trigger input, stick movement beyond the center tolerance and rumble reset the delay. Automatic power-off is separate. If a mode stutters, turn its switch off over USB XInput. Studio cannot measure actual processor rest time or power saved.
-
-The same firmware independently resets the idle timer on a Bluetooth connection timeout. It retains the normal behavior for deliberate disconnects. To compare the rest setting, keep the same device, game, brightness and rumble settings. Check reconnects, stick movement and short button presses before comparing battery drain.
+Under **Tuning > Sleep**, enable **Sticks keep the controller awake** to count a held stick beyond 12.5% on any axis as activity while connected. This applies across profiles. Leave the sticks centered when setting the controller down so normal auto-off can work. A Bluetooth link timeout resets the inactivity timer independently of this switch.

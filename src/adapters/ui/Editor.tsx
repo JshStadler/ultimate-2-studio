@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import type { CSSProperties, Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
-import { DEFAULT_KEYS, KEYCODES, REST_DELAYS, defaultSlot } from '../../domain/record'
+import { DEFAULT_KEYS, KEYCODES, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -127,24 +127,6 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
             <Switch label="Sticks keep the controller awake" checked={doc.power.stickAwake}
               onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.stickAwake=v}})}/>
             <p className="hint">Holding either stick past 12.5% on any axis counts as activity while connected. Resting the controller on a stick can keep it awake.</p>
-            {doc.power.btRest!==undefined && <>
-              <Switch label="Bluetooth processor rest" checked={doc.power.btRest}
-                onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.btRest=v}})}/>
-              {doc.power.rfRest!==undefined ? <>
-                <Switch label="2.4 GHz processor rest" checked={doc.power.rfRest}
-                  onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.rfRest=v}})}/>
-                <label>Rest after
-                  <select value={doc.power.restDelay} onChange={e=>{
-                    const delay=Number(e.target.value)
-                    dispatch({type:'edit',fn:d=>{if(d.power)d.power.restDelay=delay}})
-                  }}>
-                    {REST_DELAYS.map(v=><option key={v} value={v}>{v} s</option>)}
-                  </select>
-                </label>
-                <p className="hint">Experimental · On battery, the processor can pause briefly after the controls and rumble go quiet. Both modes use this delay. The controller stays connected and its normal sleep timer still runs.</p>
-                <p className="hint">Restart after saving. If input stutters, turn off the affected switch using USB in XInput mode.</p>
-              </> : <p className="hint">Experimental · Battery power only. Pauses briefly between Bluetooth events. Restart in Bluetooth mode to apply. If input stutters, reconnect in XInput and turn this off.</p>}
-            </>}
           </fieldset>
         </>}
         {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
