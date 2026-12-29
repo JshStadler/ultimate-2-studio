@@ -5,7 +5,6 @@ import type { ConfigSession, Plan, Snapshot } from '../../application/config-ses
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
 import type { ExtraChange } from '../../application/default-buttons'
-import { BluetoothBattery } from './BluetoothBattery'
 import { Guide } from './Guide'
 import type { ProfileIndex } from '../../domain/values'
 import { Editor, activeProfile, firmware } from './Editor'
@@ -66,7 +65,6 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
           </button>
           <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}Try demo</button>
         </div>
-        <BluetoothBattery />
         <details className="udev">
           <summary>Linux USB permissions</summary>
           <p>Chrome needs permission to access the controller. The upstream project uses this rule.</p>
@@ -119,7 +117,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
 
   const connect = (demo: boolean) => run('Reading controller settings…', async () => {
     const opened = demo ? wiring.openDemo() : await wiring.openReal()
-    if (!opened) return dispatch({ type: 'failed', text: 'No USB or receiver selected. For Bluetooth, use Bluetooth settings & battery below.' })
+    if (!opened) return dispatch({ type: 'failed', text: 'Choose the 8BitDo device in XInput mode. Hold X while plugging in USB, or start with Home + X on 2.4 GHz.' })
     const read = await opened.session.connect()
     if (!opened.demo && !supports(read)) {
       await opened.session.disconnect()

@@ -46,7 +46,7 @@ Use Node 24 and npm. Run `npm ci`, `npm run build`, `npm run lint` and `npm test
 
 For an Android button test, open the landing page and press any button in a browser with standard Gamepad API mapping. Press the button you assigned and then its paddle. The same last input should be displayed for both. WebHID access is unnecessary for this test.
 
-Open **Bluetooth settings & battery** on the start screen in a Web Bluetooth browser. **Read battery** reads the standard service. **Read settings** also looks for the controller's optional read-only Studio trial service in Bluetooth Xbox Elite or 8BitDo mode. It shows the mode, saved device slot, active profile, lighting, battery saver and idle timeout. Use **Refresh** to take a new snapshot from the same controller. Each read releases the browser GATT connection. USB or receiver XInput is still required to edit settings.
+For battery and settings use XInput over USB or the 2.4 GHz receiver. The button preview remains available independently for standard Bluetooth gamepads.
 
 Run **npm run stage:pages** from a clean Pages tree to build and refresh the tracked site. The script keeps the last distinct JS and CSS bundles for cached HTML. It stops if Vite introduces additional chunks. Review the changes under docs before committing.
 

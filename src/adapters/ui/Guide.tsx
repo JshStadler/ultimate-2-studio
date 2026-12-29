@@ -22,7 +22,7 @@ const topics = [
     ['A, B, X or Y + Home', 'With the Bluetooth recall update, hold A or X for Xbox Elite, B for 8BitDo or Y for Switch Pro, then press Home. Earlier builds use X for Elite. If no slot has that mode, the current slot changes mode and loses its pairing.'],
     ['Remember a mapping', 'Select a profile and turn off normally with Home. With the recall update, all four Bluetooth devices share the last Bluetooth mapping selection. Your PC selection stays separate. At 5% battery or below, profile changes are temporary.'],
     ['Direction + mode + Home', 'Set one slot’s mode. Changing modes clears its pairing. For a second Xbox device, hold ↑ and X, press Home, then pair the new device.'],
-    ['Battery and settings', 'Connect over Bluetooth, open Bluetooth settings & battery, then choose Read settings. Allow the paired controller when prompted. With the paired settings update, Studio detects the mode and shows battery, slot, active profile, lights and power settings together. Choose Refresh after a profile change. Use USB or receiver XInput for edits.'],
+    ['Studio', 'The live button test works with standard gamepad layouts. Connect over USB or the receiver in XInput mode to read the battery and edit settings.'],
     ['Switch compatibility', 'Bluetooth Pro mode is for compatible computers. For an original Switch console use the receiver or cable.'],
   ]],
   ['Profiles and extra buttons', 'Device slots select where you connect. Profiles select what buttons do. Studio tabs select what you edit. Auto-apply waits 0.4 seconds after you release a slider.', [

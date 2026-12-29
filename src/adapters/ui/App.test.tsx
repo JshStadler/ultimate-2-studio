@@ -65,7 +65,7 @@ describe('tela inicial', () => {
   it('cancelar o seletor do Chrome só avisa', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Connect controller' }))
-    expect(await screen.findByText('No USB or receiver selected. For Bluetooth, use Bluetooth settings & battery below.')).toBeInTheDocument()
+    expect(await screen.findByText('Choose the 8BitDo device in XInput mode. Hold X while plugging in USB, or start with Home + X on 2.4 GHz.')).toBeInTheDocument()
   })
 
   it('controle mudo: pede pra mexer um analógico ou reconectar', async () => {
