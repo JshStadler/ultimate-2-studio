@@ -3,6 +3,7 @@ export type Service = { getCharacteristic(id: string): Promise<{ readValue(): Pr
 type Server = { getPrimaryService(id: string): Promise<Service> }
 export type BluetoothDevice = { name?: string; gatt?: { connect(): Promise<Server>; disconnect(): void } }
 export type Reader = {
+  getDevices?(): Promise<BluetoothDevice[]>
   requestDevice(options: { optionalServices: string[] } & (
     { acceptAllDevices: true } | { filters: ({ namePrefix: string } | { services: string[] })[] }
   )): Promise<BluetoothDevice>

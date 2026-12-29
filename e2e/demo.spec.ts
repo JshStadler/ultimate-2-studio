@@ -271,3 +271,29 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
   await expect(panel.getByText('Profile 1',{exact:true})).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('Bluetooth reads an authorized controller without scanning or opening unrelated devices', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'bluetooth', { value: {
+      requestDevice: async () => { throw new Error('Unexpected scan') },
+      getDevices: async () => [{name: 'Unrelated device'}, {name: 'Xbox Wireless Controller', gatt: {
+        connect: async () => ({
+          getPrimaryService: async (id: string) => {
+            if (id !== 'battery_service') throw new DOMException('Missing permission','SecurityError')
+            return { getCharacteristic: async () => ({readValue: async () => new DataView(Uint8Array.of(77).buffer)}) }
+          },
+        }),
+        disconnect: () => { document.body.dataset.released = 'true' },
+      }}],
+    } })
+  })
+  await page.goto('./')
+  await page.getByText('Bluetooth settings & battery', {exact:true}).click()
+  await page.getByRole('button',{name:'Saved controllers'}).click()
+  await expect(page.getByText('Unrelated device')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveAttribute('data-released','true')
+  await page.getByRole('button',{name:'Xbox Wireless Controller'}).click()
+  await expect(page.getByText('Battery 77% · Bluetooth LE')).toBeVisible()
+  await expect(page.getByText(/previously allowed only battery/)).toBeVisible()
+  await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
+})
