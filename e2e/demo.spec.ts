@@ -187,12 +187,13 @@ test('preview uses desktop space and fits narrow screens', async ({ page }) => {
 
 test('Bluetooth check reads the standard percentage and releases the client', async ({ page }) => {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hid', { value: undefined })
     Object.defineProperty(navigator, 'bluetooth', { value: {
-      requestDevice: async ({ optionalServices, acceptAllDevices }: { optionalServices: string[]; acceptAllDevices:boolean }) => ({
+      requestDevice: async ({ optionalServices }: { optionalServices: string[] }) => ({
         gatt: {
           connect: async () => ({
             getPrimaryService: async (name: string) => {
-              if (!acceptAllDevices || name !== 'battery_service' || !optionalServices.includes(name)) throw new Error()
+              if (name !== 'battery_service' || !optionalServices.includes(name)) throw new Error()
               return { getCharacteristic: async (id: string) => {
                 if (id !== 'battery_level') throw new Error()
                 return { readValue: async () => new DataView(Uint8Array.of(89).buffer) }
@@ -206,8 +207,7 @@ test('Bluetooth check reads the standard percentage and releases the client', as
   })
   await page.goto('./')
   await page.getByText('Bluetooth settings & battery', {exact:true}).click()
-  await page.getByLabel('Show all Bluetooth devices').check()
-  await page.getByRole('button', { name: 'Read battery' }).click()
+  await page.getByRole('button', { name: 'Read settings' }).click()
   await expect(page.getByText('Battery 89% · Bluetooth LE')).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
 })
@@ -238,6 +238,7 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
   await page.addInitScript(() => {
     const base = '97b53e69-64e6-4b15-b160-eafe5090a82a'
     let count = 0
+    Object.defineProperty(navigator, 'hid', { value: undefined })
     Object.defineProperty(navigator, 'bluetooth', { value: {
       requestDevice: async ({ optionalServices, filters }: {optionalServices: string[];filters:{namePrefix?:string;services?:string[]}[]}) => {
         if (++count > 1 || !optionalServices.includes(base) || !filters.some(f => f.namePrefix === 'Xbox')) throw new Error()
@@ -266,7 +267,7 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
   await page.getByText('Bluetooth settings & battery', {exact:true}).click()
   await page.getByRole('button', {name:'Read settings'}).click()
   const panel = page.locator('.bt-panel')
-  for (const text of ['Xbox Wireless Controller','Xbox Elite','← Left','Default','60 s','2%','20%'])
+  for (const text of ['Xbox Elite','← Left','Default','60 s','2%','20%'])
     await expect(panel.getByText(text,{exact:true})).toBeVisible()
   await panel.getByRole('button',{name:'Refresh'}).click()
   await expect(panel.getByText('Profile 1',{exact:true})).toBeVisible()
@@ -275,6 +276,7 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
 
 test('Bluetooth reads an authorized controller without scanning or opening unrelated devices', async ({ page }) => {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hid', { value: undefined })
     Object.defineProperty(navigator, 'bluetooth', { value: {
       requestDevice: async () => { throw new Error('Unexpected scan') },
       getDevices: async () => [{name: 'Unrelated device'}, {name: 'Xbox Wireless Controller', gatt: {
@@ -290,12 +292,10 @@ test('Bluetooth reads an authorized controller without scanning or opening unrel
   })
   await page.goto('./')
   await page.getByText('Bluetooth settings & battery', {exact:true}).click()
-  await page.getByRole('button',{name:'Saved controllers'}).click()
+  await page.getByRole('button',{name:'Read settings'}).click()
   await expect(page.getByText('Unrelated device')).toHaveCount(0)
-  await expect(page.locator('body')).not.toHaveAttribute('data-released','true')
-  await page.getByRole('button',{name:'Xbox Wireless Controller'}).click()
   await expect(page.getByText('Battery 77% · Bluetooth LE')).toBeVisible()
-  await expect(page.getByText(/previously allowed only battery/)).toBeVisible()
+  await expect(page.getByText(/Bluetooth access blocked/)).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
 })
 
@@ -318,7 +318,7 @@ test('Bluetooth gamepad battery uses the existing HID connection without a BLE s
     Object.defineProperty(navigator, 'bluetooth', { value: undefined })
     Object.defineProperty(navigator, 'hid', { value: {
       requestDevice: async ({filters}: {filters:HIDDeviceFilter[]}) => {
-        if (count || filters.length !== 1 || filters[0]?.vendorId !== 0x2dc8 ||
+        if (count || filters.length !== 3 || filters[0]?.vendorId !== 0x2dc8 ||
           filters[0]?.productId !== 0x6012 || filters[0]?.usage !== 5) throw new Error()
         return [pad]
       },
@@ -326,9 +326,37 @@ test('Bluetooth gamepad battery uses the existing HID connection without a BLE s
   })
   await page.goto('./')
   await page.getByText('Bluetooth settings & battery', {exact:true}).click()
-  await page.getByRole('button', {name:'Read paired 8BitDo battery'}).click()
+  await page.getByRole('button', {name:'Read settings'}).click()
   await expect(page.getByText(/Battery 75%/)).toBeVisible()
-  await page.getByRole('button', {name:'Refresh battery'}).click()
+  await page.getByRole('button', {name:'Refresh'}).click()
   await expect(page.getByText(/Battery 76%/)).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-closed', '2')
+})
+
+test('Bluetooth one-click reads the authorized Elite feature alongside other paired peripherals', async ({ page }) => {
+  await page.addInitScript(() => {
+    let reads = 0
+    Object.defineProperty(navigator, 'hid', {value: {
+      getDevices:async () => [{vendorId:123,productId:456}, {
+        vendorId:0x045e,productId:0x0b22,collections:[{usagePage:0xff31,usage:1,featureReports:[{reportId:7}]}],
+        open:async()=>{}, close:async()=>{},
+        receiveFeatureReport:async(id:number)=>{
+          if(id!==7) throw new Error()
+          return new DataView(Uint8Array.of(7,85,50,128 + reads++,114,2,20,60,77).buffer)
+        },
+      }],
+      requestDevice:async()=>{throw new Error('Unexpected picker')},
+    }})
+  })
+  await page.goto('./')
+  const panel = page.locator('.bt-panel')
+  await panel.locator('summary').click()
+  await expect(panel.locator('button')).toHaveCount(1)
+  await panel.getByRole('button',{name:'Read settings'}).click()
+  await expect(panel.getByText('Xbox Elite',{exact:true})).toBeVisible()
+  await expect(panel.getByText('Profile 1')).toBeVisible()
+  await expect(panel.getByText(/Battery 77%/)).toBeVisible()
+  await expect(panel.locator('dd')).toHaveCount(10)
+  await panel.getByRole('button',{name:'Refresh'}).click()
+  await expect(panel.getByText('Profile 2')).toBeVisible()
 })
