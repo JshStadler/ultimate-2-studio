@@ -37,13 +37,21 @@ export function BluetoothBattery() {
     try {
       selected ??= await bluetooth.requestDevice({
         ...(allDevices ? { acceptAllDevices: true as const } : {
-          filters: [{ namePrefix: 'Xbox' }, { namePrefix: '8BitDo' }, { namePrefix: '8Bitdo' }, { services: [studio] }],
+          // The name may arrive in a scan response. Both controller identities
+          // advertise 0x180f in the initial packet but omit the Studio UUID.
+          filters: [
+            { namePrefix: 'Xbox' }, { namePrefix: '8BitDo' }, { namePrefix: '8Bitdo' },
+            { services: [studio] }, { services: ['battery_service'] },
+          ],
         }),
         optionalServices: settings ? ['battery_service', studio] : ['battery_service'],
       })
       setName(selected.name || 'Unnamed Bluetooth device')
       const snapshot = await readController(selected, settings)
       if (snapshot.settings || (settings && snapshot.battery !== undefined)) setDevice(selected)
+      if (settings && !snapshot.settings && snapshot.battery === undefined && !/^(Xbox|8BitDo)/i.test(selected.name ?? '')) {
+        snapshot.note = 'Could not identify this device as the controller. Check its name or address and try again. ' + (snapshot.note ?? '')
+      }
       if (previous && !snapshot.settings) {
         snapshot.note = (snapshot.note ?? '') + ' If you previously allowed only battery access, use Read settings to grant access to Studio.'
       }
@@ -61,7 +69,7 @@ export function BluetoothBattery() {
     <details className="udev bt-panel">
       <summary>Bluetooth settings &amp; battery</summary>
       <p>Choose your Xbox or 8BitDo controller. Settings require the Bluetooth trial firmware. Use USB or receiver XInput for edits.</p>
-      <p>Already playing over Bluetooth? A connected controller can stop appearing in scans. {reader.getDevices && 'Try Saved controllers first. '}To scan, turn it off, choose Read settings, then power it on in your saved slot. Select Xbox Wireless Controller or 8BitDo.</p>
+      <p>Already playing over Bluetooth? A connected controller can stop appearing in scans. {reader.getDevices && 'Try Saved controllers first. '}To scan, turn it off, choose Read settings, then power it on in your saved slot. Choose Xbox Wireless Controller or 8BitDo. The list can include other battery devices. If you only see an address, check it against your controller before pairing.</p>
       <p><label><input type="checkbox" checked={allDevices} disabled={busy}
         onChange={event => setAllDevices(event.target.checked)} /> Show all Bluetooth devices</label></p>
       <div className="bt-actions">

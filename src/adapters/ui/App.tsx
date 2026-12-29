@@ -119,7 +119,7 @@ export function App({ wiring, autoApply=true }: { wiring: Wiring; autoApply?:boo
 
   const connect = (demo: boolean) => run('Reading controller settings…', async () => {
     const opened = demo ? wiring.openDemo() : await wiring.openReal()
-    if (!opened) return dispatch({ type: 'failed', text: 'No controller selected. Choose the 8BitDo device to open the editor.' })
+    if (!opened) return dispatch({ type: 'failed', text: 'No USB or receiver selected. For Bluetooth, use Bluetooth settings & battery below.' })
     const read = await opened.session.connect()
     if (!opened.demo && !supports(read)) {
       await opened.session.disconnect()

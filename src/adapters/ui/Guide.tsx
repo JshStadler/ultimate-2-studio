@@ -7,9 +7,10 @@ const topics = [
     ['Home + A', 'Xbox Elite at 500 Hz. Clear duplicate mappings and enable Xbox Extended Feature Support in Steam for independent paddles. Windows shows four battery levels. Above 60% can appear as 100%.'],
     ['Pair for 3 seconds', 'To re-pair, unplug the receiver, turn on the controller in 2.4G, hold Pair, then plug the receiver back in.'],
   ]],
-  ['Wired USB', 'Hold a button while plugging in the cable. The last wired mode is saved separately.', [
+  ['Wired USB', 'Hold a button while plugging in the cable. X, B and Y save your wired choice separately.', [
     ['No button', 'Recall the last wired mode.'],
     ['X', 'XInput for Windows games and Studio.'],
+    ['A', 'Xbox 360 compatibility for this connection only. Requires the wired trial firmware. Use X to reconnect to Studio.'],
     ['B', 'DInput at 1,000 Hz with gyro and four extra buttons.'],
     ['Y', 'Original Switch Pro mode. This build replaces Switch 2 mode with the original Pro layout.'],
   ]],

@@ -65,7 +65,7 @@ describe('tela inicial', () => {
   it('cancelar o seletor do Chrome só avisa', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Connect controller' }))
-    expect(await screen.findByText('No controller selected. Choose the 8BitDo device to open the editor.')).toBeInTheDocument()
+    expect(await screen.findByText('No USB or receiver selected. For Bluetooth, use Bluetooth settings & battery below.')).toBeInTheDocument()
   })
 
   it('controle mudo: pede pra mexer um analógico ou reconectar', async () => {
@@ -598,7 +598,8 @@ it('declines a receiver without a connected pad', async () => {
   t.firmware=106
   const {user}=setup({openReal: async()=>({session:new ConfigSession(t,t,FAST),demo:false})},t)
   await user.click(tile('Connect controller'))
-  await screen.findByText(/Receiver found/)
+  // The receiver status request itself times out after 1 second.
+  await screen.findByText(/Receiver found/, {}, { timeout: 2500 })
   expect(wrote(t)).toBe(false)
   expect(t.running).toBe(false)
 })

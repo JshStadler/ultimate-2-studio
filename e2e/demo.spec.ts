@@ -239,8 +239,9 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
     const base = '97b53e69-64e6-4b15-b160-eafe5090a82a'
     let count = 0
     Object.defineProperty(navigator, 'bluetooth', { value: {
-      requestDevice: async ({ optionalServices, filters }: {optionalServices: string[];filters:{namePrefix?:string}[]}) => {
+      requestDevice: async ({ optionalServices, filters }: {optionalServices: string[];filters:{namePrefix?:string;services?:string[]}[]}) => {
         if (++count > 1 || !optionalServices.includes(base) || !filters.some(f => f.namePrefix === 'Xbox')) throw new Error()
+        if (!filters.some(f => f.services?.length === 1 && f.services[0] === 'battery_service')) throw new Error('Missing battery-only filter')
         return { name:'Xbox Wireless Controller', gatt: {
           connect: async () => ({
             getPrimaryService: async (id: string) => ({
