@@ -13,9 +13,10 @@ const topics = [
     ['B', 'DInput at 1,000 Hz with gyro and four extra buttons.'],
     ['Y', 'Original Switch Pro mode. This build replaces Switch 2 mode with the original Pro layout.'],
   ]],
-  ['Bluetooth devices and modes', 'Set the switch to BT. Each D-pad direction stores a device and its mode. Slot shortcuts only work at power-on.', [
+  ['Bluetooth devices and modes', 'Set the switch to BT. Each D-pad direction stores a device and its mode. Mode assignments are made at power-on.', [
     ['Home', 'Reconnect to the last device slot.'],
-    ['Switch devices', 'Hold Home for 3 seconds until the controller turns off. Hold the desired D-pad direction, press Home, then release both once it starts. A saved device reconnects without pairing again.'],
+    ['Switch while connected', 'With the idle rings update, hold Home and one D-pad direction together for one second on Bluetooth. Release when the controller restarts. The selected slot reconnects using its saved mode. Use battery power above 5%. Home may open a system overlay. Avoid pressing face buttons or Pair during the restart.'],
+    ['Switch from power-off', 'Hold Home for 3 seconds until the controller turns off. Hold the desired D-pad direction, press Home, then release both once it starts. A saved device reconnects without pairing again.'],
     ['Direction + Home', 'Initially ↑ and ↓ use 8BitDo, ← uses Xbox Elite and → uses Switch Pro. Each slot can be reassigned.'],
     ['Pair for 3 seconds', 'With the desired slot selected, hold Pair, then choose the controller in the new device’s Bluetooth settings. This replaces that slot’s pairing.'],
     ['A, B, X or Y + Home', 'With the Bluetooth recall update, hold A or X for Xbox Elite, B for 8BitDo or Y for Switch Pro, then press Home. Earlier builds use X for Elite. If no slot has that mode, the current slot changes mode and loses its pairing.'],
@@ -31,6 +32,7 @@ const topics = [
     ['Stick rings', 'Under Tuning, choose an effect, then select a saved profile for its colors. Wheel also has a speed setting. Custom lets you color all 24 LEDs together or individually.'],
     ['Per profile', 'Mappings, stick deadzones and ranges, trigger ranges, inversion, swaps, rumble and stick lighting colors are stored separately for each custom profile.'],
     ['Battery saver', 'Open Tuning and set Battery warning. Turn rumble and RGB suppression on independently. Zero disables both. USB and dock power restore normal output.'],
+    ['Idle rings', 'On supported firmware, choose Tuning → Sleep → Turn off idle rings to stop the stick rings after 15 seconds to 2 minutes. Original behavior leaves idle lighting to the controller. This is independent of automatic power-off.'],
     ['Stick activity', 'Under Tuning, enable Sticks keep the controller awake to count steady deflection as activity. The normal sleep timer still runs at rest.'],
     ['Lost Bluetooth signal', 'After a Bluetooth link timeout the controller resets its inactivity timer to give it time to reconnect. Deliberate disconnects still follow the normal power-off behavior.'],
     ['Shared settings', 'Home brightness, battery warning, profile light timeout and the stick ring effect are shared across profiles.'],

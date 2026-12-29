@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import type { CSSProperties, Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
-import { DEFAULT_KEYS, KEYCODES, defaultSlot } from '../../domain/record'
+import { DEFAULT_KEYS, KEYCODES, RING_IDLE, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -124,6 +124,17 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
           </fieldset>
           <fieldset className="card runtime">
             <legend>Sleep · All profiles</legend>
+            {doc.power.ringIdle!==undefined && <>
+              <label>Turn off idle rings
+                <select value={doc.power.ringIdle} onChange={e=>{
+                  const delay=Number(e.target.value)
+                  dispatch({type:'edit',fn:d=>{if(d.power)d.power.ringIdle=delay}})
+                }}>
+                  {RING_IDLE.map(s=><option key={s} value={s}>{s===0?'Original behavior':s<60?s+' seconds':s===60?'1 minute':'2 minutes'}</option>)}
+                </select>
+              </label>
+              <p className="hint">On battery, Bluetooth and 2.4 GHz use this delay. Input restores your ring effect unless battery saver has turned it off. The controller stays connected.</p>
+            </>}
             <Switch label="Sticks keep the controller awake" checked={doc.power.stickAwake}
               onChange={v=>dispatch({type:'edit',fn:d=>{if(d.power)d.power.stickAwake=v}})}/>
             <p className="hint">Holding either stick past 12.5% on any axis counts as activity while connected. Resting the controller on a stick can keep it awake.</p>

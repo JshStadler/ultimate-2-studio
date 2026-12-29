@@ -4,6 +4,7 @@
 import { CFG_SIZE, crc16 } from './packet'
 import type { ConfigDoc, Slot } from './types'
 
+export const RING_IDLE: readonly number[] = [0,15,30,60,120]
 export const FLAGS: Readonly<Record<number, string>> = { 0x20200911: 'enabled', 0x20190000: 'disabled', 0: 'off' }
 // botões físicos na ordem do map_key.key[] (P1 = PR, P2 = PL atrás; P3 = L4, P4 = R4)
 export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'L3', 'R3', 'Select', 'Start', 'Star',
@@ -196,8 +197,13 @@ export function decode(buf: Uint8Array): ConfigDoc {
       })
       out.defaults={left,right,mapping}
       const flags=buf[1275] as number
-      if(buf[1274]===0x73 && (flags&0xf8)===0xb8)
-        out.power={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4)}
+      if(buf[1274]===0x73 && (flags&0xf8)===0xb8){
+        const power:NonNullable<ConfigDoc['power']>={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4)}
+        const delay=buf[1291] as number
+        if(buf[1289]===0x52 && buf[1290]===0x4c && RING_IDLE.includes(delay))
+          power.ringIdle=delay
+        out.power=power
+      }
     }
   } else if (marker === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
     out.lights = {brightness: packed & 15, timeout: packed >> 4, warning}
@@ -244,6 +250,13 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
     for(const key of keys){
       if(typeof power[key]!=='boolean') problems.push('Invalid power setting')
       else if(cur.power[key]!==power[key]) changed.push('power/'+key)
+    }
+    if(cur.power.ringIdle!==undefined && power.ringIdle!==undefined && cur.power.ringIdle!==power.ringIdle){
+      if(!RING_IDLE.includes(power.ringIdle)) problems.push('Invalid ring timeout')
+      else {
+        record[1291]=power.ringIdle
+        changed.push('power/ringIdle')
+      }
     }
     record[1275]=0xb8 | Number(power.muteRumble) | (Number(power.darkRings)<<1) | (Number(power.stickAwake)<<2)
   }

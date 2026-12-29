@@ -354,3 +354,29 @@ it('ignores obsolete power options and preserves the original padding on edits',
     expect([...r.record.slice(1289,1292)]).toEqual(marker)
   }
 })
+
+it('edits only tagged idle ring delays and leaves unsupported firmware alone',()=>{
+  const b=new Uint8Array(CFG_SIZE)
+  b[16]=3
+  b.set([0xa2,7,20],505)
+  b.set([0xd5,10,10],1257)
+  b.set([0x73,0xbf],1274)
+  b.set([0x52,0x4c,60],1289)
+  const doc=decode(b)
+  expect(doc.power?.ringIdle).toBe(60)
+  for(const value of [0,15,30,60,120]){
+    const r=encode({power:{...doc.power,ringIdle:value}},b)
+    expect(r.problems).toEqual([])
+    expect(decode(r.record).power?.ringIdle).toBe(value)
+    expect([...r.record.slice(16,1291)]).toEqual([...b.slice(16,1291)])
+    expect([...r.record.slice(1292)]).toEqual([...b.slice(1292)])
+  }
+  for(const bad of [-1,1,121,'60',null]){
+    expect(encode({power:{...doc.power,ringIdle:bad}},b).problems).toHaveLength(1)
+  }
+  for(const marker of [[0x52,0x49,0xc4],[0x52,0x4c,33],[0,0,0]]){
+    b.set(marker,1289)
+    expect(decode(b).power?.ringIdle).toBeUndefined()
+    expect([...encode(doc,b).record.slice(1289,1292)]).toEqual(marker)
+  }
+})
