@@ -8,6 +8,16 @@ const topics = [
     ['View (−) + Menu (+)', 'Mouse trial receiver only. In XInput, hold both for 1 second and release to switch between gamepad and mouse. The right stick moves the pointer and the left stick scrolls. RT is left click and LT is right click. Release both triggers when switching. Gamepad input pauses in mouse mode. With the feedback update, click the right stick for middle click and use LB for Back or RB for Forward. Move the left stick sideways for horizontal scrolling in supported apps. You get one pulse entering and two leaving. The Home light also flashes when enabled on the matching controller firmware.'],
     ['Pair for 3 seconds', 'To re-pair, unplug the receiver, turn on the controller in 2.4G, hold Pair, then plug the receiver back in.'],
   ]],
+  ['Mouse and keyboard', 'Desktop trial on the 2.4 GHz receiver. Start with X + Home. Hold View (−) and Menu (+) for one second, then release. One pulse means mouse, two mean gamepad. With the matching controller update, mouse mode reads physical buttons and leaves your saved mappings intact.', [
+    ['Sticks', 'Move the pointer with the right stick. Scroll vertically or horizontally with the left. Smoothness depends on the app. Click either stick for middle click.'],
+    ['RT / LT', 'Left click / right click. Release both before switching modes.'],
+    ['LB / RB', 'Back / forward.'],
+    ['D-pad', 'Up and down control volume. Left and right send arrow keys. Hold to repeat where supported.'],
+    ['A / B', 'Enter / Escape.'],
+    ['X / Y', 'Play or pause / F11 for full screen in supported apps.'],
+    ['Menu (+) / View (−)', 'Next / previous track on release. Pressing both together cancels track skipping.'],
+    ['PL / PR', 'Alt + Shift + Tab / Alt + Tab. Without the matching controller update, leave paddles unassigned in the active profile.'],
+  ]],
   ['Wired USB', 'Hold a button while plugging in the cable. X, B and Y save your wired choice separately.', [
     ['No button', 'Recall the last wired mode.'],
     ['X', 'XInput for Windows games and Studio.'],
