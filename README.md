@@ -17,7 +17,7 @@ Select **Connect controller** and choose the 8BitDo device. The live gamepad dra
 
 The tuning extension adds 16 ordinary button remaps to Default in PC XInput and independent left and right inner deadzones from 0 to 127 with the outer limit fixed at 128. Home and Star stay fixed. The new fields are included in record backups. Other configuration software may reset extension fields. Bluetooth clears the macro region containing the ordinary Default remaps on load. Use a custom profile for shared remaps on Bluetooth. Purple diamonds mark all non-default button assignments, including saved mappings. Hover over a row for its original assignment. Manual mode shows pending changes in the review bar.
 
-Back up the 1,592-byte settings record before editing. This file excludes the firmware and separate macro storage. Restoring a record requires a separate compatible tool. Valid edits auto-apply after 400 ms without another change. Disable Auto-apply to review and save manually. The editor reads again before writing, checks for unexpected changes, and verifies saved settings by reading them back. Keep power connected and the receiver in range.
+Back up the 1,592-byte settings record before editing. This file excludes the firmware and separate macro storage. Restoring a record requires a separate compatible tool. Valid edits auto-apply 400 ms after the last change or slider release. Disable Auto-apply to review and save manually. The editor reads again before writing, checks for unexpected changes, and verifies saved settings by reading them back. Keep power connected and the receiver in range.
 
 Testing includes a read-only local transport connected to a real 1.06 receiver and 1.10 controller. Profile saves were exercised on simulated hardware only.
 
@@ -44,7 +44,11 @@ The paired startup firmware uses Home + X for XInput, Home + B for DInput, Home 
 Use Node 24 and npm. Run `npm ci`, `npm run build`, `npm run lint` and `npm test`. For the browser tests install Chromium with `npx playwright install chromium`, then run `npm run e2e` after the build. Set EDGE_TEST=1 to use installed Edge. The production site is the contents of dist served from docs on main. The Vite base path is /ultimate-2-studio/.
 
 
-For an Android button test, open the landing page and press any button in a browser with standard Gamepad API mapping. Press the button you assigned and then its paddle. The same last input should be displayed for both. WebHID access is unnecessary for this test. The [shared-profile preview](https://jshstadler.github.io/ultimate-2-studio/?profiles=shared) preselects Bluetooth mirroring in the exported file.
+For an Android button test, open the landing page and press any button in a browser with standard Gamepad API mapping. Press the button you assigned and then its paddle. The same last input should be displayed for both. WebHID access is unnecessary for this test.
+
+On browsers with Web Bluetooth, **Bluetooth battery check** reads the standard Battery Service once, independently of WebHID. Configuration still requires USB or receiver XInput. A Bluetooth battery reading does not grant access to profiles.
+
+Run **npm run stage:pages** from a clean Pages tree to build and refresh the tracked site. The script keeps the last distinct JS and CSS bundles for cached HTML. It stops if Vite introduces additional chunks. Review the changes under docs before committing.
 
 ## Inactivity and reconnection
 
