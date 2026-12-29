@@ -362,3 +362,29 @@ it('writes only the BT rest flag and checksum on tagged records',()=>{
     expect([...encode({power},b).record.slice(1289,1292)]).toEqual(marker)
   }
 })
+
+it('round trips idle-only rest options and preserves other settings',()=>{
+  const b=new Uint8Array(CFG_SIZE)
+  b[16]=3
+  b.set([0xa2,7,20],505)
+  b.set([0xd5,10,10],1257)
+  b.set([0x73,0xbf],1274)
+  b.set([0x52,0x49,0xc4],1289)
+  const doc=decode(b)
+  for(let bits=0;bits<16;bits++){
+    const power={...doc.power,btRest:!!(bits&1),rfRest:!!(bits&2),restDelay:[5,10,30,60][bits>>2]}
+    const r=encode({power},b)
+    expect(r.problems).toEqual([])
+    expect(r.record[1291]).toBe(0xc0+bits)
+    expect(decode(r.record).power).toEqual(power)
+    expect(encode(doc,r.record).record[1291]).toBe(0xc4)
+    expect([...r.record.slice(16,1291)]).toEqual([...b.slice(16,1291)])
+    expect([...r.record.slice(1292)]).toEqual([...b.slice(1292)])
+  }
+  const invalid=encode({power:{...doc.power,btRest:1,rfRest:null,restDelay:0}},b)
+  expect(invalid.problems).toHaveLength(3)
+  expect(invalid.record[1291]).toBe(0xc4)
+  b[1291]=0xd4
+  expect(decode(b).power?.rfRest).toBeUndefined()
+  expect(encode(doc,b).record[1291]).toBe(0xd4)
+})

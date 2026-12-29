@@ -4,6 +4,7 @@
 import { CFG_SIZE, crc16 } from './packet'
 import type { ConfigDoc, Slot } from './types'
 
+export const REST_DELAYS: readonly number[] = [5, 10, 30, 60]
 export const FLAGS: Readonly<Record<number, string>> = { 0x20200911: 'enabled', 0x20190000: 'disabled', 0: 'off' }
 // botões físicos na ordem do map_key.key[] (P1 = PR, P2 = PL atrás; P3 = L4, P4 = R4)
 export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'L3', 'R3', 'Select', 'Start', 'Star',
@@ -197,10 +198,12 @@ export function decode(buf: Uint8Array): ConfigDoc {
       out.defaults={left,right,mapping}
       const flags=buf[1275] as number
       if(buf[1274]===0x73 && (flags&0xf8)===0xb8) {
-        const rest=buf[1291]
+        const rest=buf[1291] as number
+        const idle=buf[1289]===0x52 && buf[1290]===0x49 && (rest&0xf0)===0xc0
         const supported=buf[1289]===0x52 && buf[1290]===0x54 && (rest===0xa0 || rest===0xa1)
         out.power={muteRumble:!!(flags&1),darkRings:!!(flags&2),stickAwake:!!(flags&4),
-          ...(supported ? {btRest:rest===0xa1} : {})}
+          ...(idle ? {btRest:!!(rest&1), rfRest:!!(rest&2), restDelay:REST_DELAYS[(rest>>2)&3]}
+            : supported ? {btRest:rest===0xa1} : {})}
       }
     }
   } else if (marker === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
@@ -250,7 +253,27 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else if(cur.power[key]!==power[key]) changed.push('power/'+key)
     }
     record[1275]=0xb8 | Number(power.muteRumble) | (Number(power.darkRings)<<1) | (Number(power.stickAwake)<<2)
-    if(cur.power.btRest!==undefined && power.btRest!==undefined && cur.power.btRest!==power.btRest){
+    if(cur.power.rfRest!==undefined){
+      for(const key of ['btRest','rfRest','restDelay'] as const){
+        const value=power[key]
+        if(value===undefined || value===cur.power[key]) continue
+        if(key==='restDelay'){
+          if(typeof value!=='number' || !REST_DELAYS.includes(value)){
+            problems.push('Invalid idle delay')
+            continue
+          }
+          record[1291]=((record[1291] as number)&~12) | (REST_DELAYS.indexOf(value)<<2)
+        }else{
+          if(typeof value!=='boolean'){
+            problems.push('Invalid processor rest switch')
+            continue
+          }
+          const mask=key==='rfRest'?2:1
+          record[1291]=((record[1291] as number)&~mask) | (value?mask:0)
+        }
+        changed.push('power/'+key)
+      }
+    }else if(cur.power.btRest!==undefined && power.btRest!==undefined && cur.power.btRest!==power.btRest){
       if(typeof power.btRest!=='boolean') problems.push('Invalid Bluetooth rest setting')
       else {
         changed.push('power/btRest')
