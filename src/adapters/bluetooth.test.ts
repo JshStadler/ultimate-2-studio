@@ -49,6 +49,20 @@ describe('Bluetooth snapshot', () => {
       expect(disconnect).toHaveBeenCalledOnce()
     }
   })
+  it('recognizes legacy idle bytes in an Xbox Bluetooth snapshot', async () => {
+    const {device}=fake([[85,50,83,1],[8],[0],[162,2,20],[115,191],[82,73,196]],80)
+    const result=await readController(device,true)
+    expect(Object.fromEntries(result.settings ?? [])).toMatchObject({
+      'Bluetooth mode':'Xbox Elite', 'Device slot':'→ Right', 'Active profile':'Profile 1',
+      'Home brightness':'2%', 'Battery warning':'20%', 'Idle ring timeout':'60 s (default)',
+    })
+  })
+  it('keeps both errors visible if a Bluetooth link drops', async () => {
+    const device={gatt:{connect:async()=>({getPrimaryService:async()=>{throw new DOMException('Lost','NetworkError')}}),disconnect:vi.fn()}}
+    const result=await readController(device,true)
+    expect(result.note).toContain('Battery percentage unavailable.')
+    expect(result.note).toContain('NetworkError')
+  })
   it('does not infer settings or level from malformed markers', async () => {
     const {device}=fake([[85,50,83,1],[8],[0],[0,0,1],[1,2],[82,76,255]],255)
     const result=await readController(device,true)

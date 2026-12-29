@@ -188,11 +188,11 @@ test('preview uses desktop space and fits narrow screens', async ({ page }) => {
 test('Bluetooth check reads the standard percentage and releases the client', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'bluetooth', { value: {
-      requestDevice: async ({ optionalServices }: { optionalServices: string[] }) => ({
+      requestDevice: async ({ optionalServices, acceptAllDevices }: { optionalServices: string[]; acceptAllDevices:boolean }) => ({
         gatt: {
           connect: async () => ({
             getPrimaryService: async (name: string) => {
-              if (name !== 'battery_service' || !optionalServices.includes(name)) throw new Error()
+              if (!acceptAllDevices || name !== 'battery_service' || !optionalServices.includes(name)) throw new Error()
               return { getCharacteristic: async (id: string) => {
                 if (id !== 'battery_level') throw new Error()
                 return { readValue: async () => new DataView(Uint8Array.of(89).buffer) }
@@ -206,6 +206,7 @@ test('Bluetooth check reads the standard percentage and releases the client', as
   })
   await page.goto('./')
   await page.getByText('Bluetooth settings & battery', {exact:true}).click()
+  await page.getByLabel('Show all Bluetooth devices').check()
   await page.getByRole('button', { name: 'Read battery' }).click()
   await expect(page.getByText('Battery 89% · Bluetooth LE')).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-released', 'true')
@@ -238,9 +239,9 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
     const base = '97b53e69-64e6-4b15-b160-eafe5090a82a'
     let count = 0
     Object.defineProperty(navigator, 'bluetooth', { value: {
-      requestDevice: async ({ optionalServices }: {optionalServices: string[]}) => {
-        if (++count > 1 || !optionalServices.includes(base)) throw new Error()
-        return { gatt: {
+      requestDevice: async ({ optionalServices, filters }: {optionalServices: string[];filters:{namePrefix?:string}[]}) => {
+        if (++count > 1 || !optionalServices.includes(base) || !filters.some(f => f.namePrefix === 'Xbox')) throw new Error()
+        return { name:'Xbox Wireless Controller', gatt: {
           connect: async () => ({
             getPrimaryService: async (id: string) => ({
               getCharacteristic: async (key: string) => ({
@@ -264,7 +265,7 @@ test('Bluetooth trial reads the active profile, refreshes and keeps editing sepa
   await page.getByText('Bluetooth settings & battery', {exact:true}).click()
   await page.getByRole('button', {name:'Read settings'}).click()
   const panel = page.locator('.bt-panel')
-  for (const text of ['Xbox Elite','← Left','Default','60 s','2%','20%'])
+  for (const text of ['Xbox Wireless Controller','Xbox Elite','← Left','Default','60 s','2%','20%'])
     await expect(panel.getByText(text,{exact:true})).toBeVisible()
   await panel.getByRole('button',{name:'Refresh'}).click()
   await expect(panel.getByText('Profile 1',{exact:true})).toBeVisible()
