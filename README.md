@@ -50,8 +50,6 @@ For an Android button test, open the landing page and press any button in a brow
 
 Under **Tuning > Sleep**, enable **Sticks keep the controller awake** to count a held stick beyond 12.5% on any axis as activity while connected. This applies across profiles. Leave the sticks centered when setting the controller down so normal auto-off can work. A Bluetooth link timeout resets the inactivity timer independently of this switch.
 
-## Idle rings and Bluetooth switching
+## Idle rings
 
 On supported firmware, **Tuning → Sleep → Turn off idle rings** applies to all profiles on battery in Bluetooth and 2.4 GHz modes. Choose 15, 30, 60 (default) or 120 seconds. Original behavior disables the extra timeout. Movement or a button restores the previous effect unless low-battery suppression is active. Power off and reconnect Bluetooth after editing.
-
-On Bluetooth only, while connected, hold **Home + one D-pad direction** for one second to select a different saved slot. Release on the brief automatic restart. Avoid face buttons and Pair during startup, since those can change the slot mode or pairing. Keep the battery above 5%. A host may react to Home. Use the power-on shortcut if disconnected.

@@ -13,10 +13,9 @@ const topics = [
     ['B', 'DInput at 1,000 Hz with gyro and four extra buttons.'],
     ['Y', 'Original Switch Pro mode. This build replaces Switch 2 mode with the original Pro layout.'],
   ]],
-  ['Bluetooth devices and modes', 'Set the switch to BT. Each D-pad direction stores a device and its mode. Mode assignments are made at power-on.', [
+  ['Bluetooth devices and modes', 'Set the switch to BT. Each D-pad direction stores a device and its mode. Slot shortcuts only work at power-on.', [
     ['Home', 'Reconnect to the last device slot.'],
-    ['Switch while connected', 'With the idle rings update, hold Home and one D-pad direction together for one second on Bluetooth. Release when the controller restarts. The selected slot reconnects using its saved mode. Use battery power above 5%. Home may open a system overlay. Avoid pressing face buttons or Pair during the restart.'],
-    ['Switch from power-off', 'Hold Home for 3 seconds until the controller turns off. Hold the desired D-pad direction, press Home, then release both once it starts. A saved device reconnects without pairing again.'],
+    ['Switch devices', 'Hold Home for 3 seconds until the controller turns off. Hold the desired D-pad direction, press Home, then release both once it starts. A saved device reconnects without pairing again.'],
     ['Direction + Home', 'Initially ↑ and ↓ use 8BitDo, ← uses Xbox Elite and → uses Switch Pro. Each slot can be reassigned.'],
     ['Pair for 3 seconds', 'With the desired slot selected, hold Pair, then choose the controller in the new device’s Bluetooth settings. This replaces that slot’s pairing.'],
     ['A, B, X or Y + Home', 'With the Bluetooth recall update, hold A or X for Xbox Elite, B for 8BitDo or Y for Switch Pro, then press Home. Earlier builds use X for Elite. If no slot has that mode, the current slot changes mode and loses its pairing.'],
