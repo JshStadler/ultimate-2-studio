@@ -28,6 +28,11 @@ export function browserWiring(nav: Navigator = navigator, opts: Partial<LinkOpts
       t.cfg.set([0xd5,0,0],1257)
       t.cfg.set([0x73,0xbf],1274)
       t.cfg.set([0x52,0x80,60],1289)
+      t.cfg.set([77,75,22],721)
+      t.cfg.set([0x21,0x43,0x65],937)
+      t.cfg.set([0x87,0xa9],978)
+      t.cfg.set([0xcb,0xdd],1030)
+      t.cfg.set([0xfe,0],1082)
       t.pending.set(t.cfg)
       return { session: new ConfigSession(t, t, opts), demo: true }
     },

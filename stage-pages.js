@@ -1,4 +1,5 @@
 // Keep the preceding Pages bundles available to cached HTML.
+import { cpSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, readFileSync, readdirSync, unlinkSync } from 'node:fs'
 
@@ -21,6 +22,7 @@ for (const commit of git('log', '-2', '--format=%H', '--', 'docs/index.html').sp
   }
 }
 for (const f of current) copyFileSync('dist/assets/' + f, 'docs/assets/' + f)
+cpSync('dist/firmware','docs/firmware',{ recursive:true })
 copyFileSync('dist/favicon.svg', 'docs/favicon.svg')
 copyFileSync('dist/index.html', 'docs/index.html')
 for (const f of git('ls-files', '--', 'docs/assets').split('\n')) {

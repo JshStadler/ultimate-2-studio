@@ -21,6 +21,10 @@ export const KEYCODES: Readonly<Record<number, string>> = {
 }
 // Two alignment bytes per macro descriptor, skipping the second header.
 // The firmware overlays only the 16 ordinary XInput keys in Default.
+export const desktopNames=['A','B','X','Y','Up','Down','Left','Right','RT','LT','LB','RB','L3','R3','PL','PR','L4','R4']
+export const desktopActions=['Disabled','Enter','Escape','Play / pause','F11','Volume up','Volume down','Left arrow','Right arrow','Left click','Right click','Back','Forward','Middle click','Alt + Shift + Tab','Alt + Tab']
+export const desktopDefaults=[1,2,3,4,5,6,7,8,9,10,11,12,13,13,14,15,0,0]
+const desktopOffsets=[937,938,939,978,979,1030,1031,1082,1083]
 export const DEFAULT_KEYS = [...BUTTONS.slice(0,12), ...BUTTONS.slice(14,18)]
 const defaultOffset = (i:number) => 546 + 216*Math.floor(i/8) + 52*(Math.floor(i/2)%4) + i%2
 export const FEATURES: Readonly<Record<number, string>> = {
@@ -206,6 +210,11 @@ export function decode(buf: Uint8Array): ConfigDoc {
           if(buf[1290]===0x4c || power.dockBrightness!==undefined)power.ringIdle=delay
         }
         out.power=power
+        const limit=buf[723] as number
+        if(buf[721]===77 && buf[722]===75 && limit>=1 && limit<=46){
+          out.desktopTimeout=10+limit*5
+          out.desktop=desktopOffsets.flatMap(i=>[(buf[i] as number)&15,(buf[i] as number)>>4])
+        }
       }
     }
   } else if (marker === 0xd2 && (packed & 15) && packed <= 0x8f && warning <= 50) {
@@ -246,6 +255,22 @@ export function encode(doc: unknown, base: Uint8Array, check: (path: string, val
       else putField(record, off, kind, next.value)
       changed.push(name)
     }
+  }
+  const minutes=(doc as ConfigDoc | null)?.desktopTimeout
+  if(cur.desktop && minutes!==undefined && minutes!==cur.desktopTimeout){
+    if(!Number.isInteger(minutes)||minutes<15||minutes>240||minutes%5!==0)problems.push('Invalid mouse timeout')
+    else {record[723]=(minutes-10)/5;changed.push('desktopTimeout')}
+  }
+  const bindings=(doc as ConfigDoc | null)?.desktop
+  if(cur.desktop && bindings!==undefined){
+    if(!Array.isArray(bindings)||bindings.length!==18 || !Array.from(bindings).every(x=>Number.isInteger(x)&&x>=0&&x<16))problems.push('Invalid desktop assignment')
+    else desktopOffsets.forEach((off,i)=>{
+      const pair=(bindings[i*2] as number)|((bindings[i*2+1] as number)<<4)
+      if(pair!==base[off]){
+        record[off]=pair
+        for(const j of [i*2,i*2+1])if(bindings[j]!==cur.desktop?.[j])changed.push('desktop/'+desktopNames[j])
+      }
+    })
   }
   const power=(doc as ConfigDoc | null)?.power
   if(cur.power && power){

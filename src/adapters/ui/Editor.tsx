@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import type { CSSProperties, Dispatch, ReactNode } from 'react'
 import type { Snapshot } from '../../application/config-session'
 import { PIDS, THEMES } from '../../domain/packet'
-import { DEFAULT_KEYS, KEYCODES, RING_IDLE, defaultSlot } from '../../domain/record'
+import { desktopDefaults,desktopActions,desktopNames,DEFAULT_KEYS, KEYCODES, RING_IDLE, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
 import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
@@ -150,6 +150,31 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
             <p className="hint">Holding either stick past 12.5% on any axis counts as activity while connected. Resting the controller on a stick can keep it awake.</p>
           </fieldset>
         </>}
+        {panel==='leds' && doc.desktop && <fieldset>
+          <legend>Mouse &amp; keyboard</legend>
+          <p className="hint">Shared across profiles in 2.4 GHz XInput mouse mode. Hold + and minus together for one second to switch. Tap them separately for next and previous track.</p>
+          <label>Power off after
+            <select value={doc.desktopTimeout} onChange={e=>{
+              const minutes=Number(e.target.value)
+              dispatch({type:'edit',fn:d=>{d.desktopTimeout=minutes}})
+            }}>
+              {Array.from({length:46},(_,i)=>15+5*i).map(m=><option key={m} value={m}>
+                {m%60===0?m/60+' h':m+' min'}
+              </option>)}
+            </select>
+          </label>
+          <p className="hint">Mouse mode only. Requires the 500 Hz trial receiver. Gamepad sleep and idle ring lighting stay separate.</p>
+          <div className="desktop-bindings">
+          {desktopNames.map((name,i)=><label key={name} data-changed={doc.desktop?.[i]!==desktopDefaults[i]}>
+            {name}<select aria-label={'Mouse mode '+name} value={doc.desktop?.[i]} onChange={e=>{
+              const value=Number(e.target.value)
+              dispatch({type:'edit',fn:d=>{if(d.desktop)d.desktop[i]=value}})
+            }}>
+              {desktopActions.map((action,id)=><option value={id} key={id}>{action}</option>)}
+            </select></label>)}
+          </div>
+          <button type="button" onClick={()=>dispatch({type:'edit',fn:d=>{d.desktop=[...desktopDefaults]}})}>Reset desktop buttons</button>
+        </fieldset>}
         {panel==='leds' && <RingEffect theme={state.theme} onTheme={(t) => dispatch({type:'theme',theme:t})} />}
         {panel==='leds' && <RingColors doc={doc} start={n} dispatch={dispatch} changed={changed} theme={state.theme}/>}
         {factory && panel==='buttons' && doc.defaults && <p className="custom-note">Default · USB and receiver XInput. Home and Star stay fixed. Bluetooth uses the factory layout for these 16 buttons.</p>}

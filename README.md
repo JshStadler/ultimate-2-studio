@@ -1,5 +1,20 @@
 # Ultimate 2 Studio
 
+This repository contains the web editor and the [controller and receiver firmware source](firmware/BUILD.md). The web editor retains its MIT license. The firmware and its components have separate licenses documented in the build instructions.
+
+## Firmware
+
+In desktop Chrome or Edge, open **Firmware** on the [Studio start page](https://jshstadler.github.io/ultimate-2-studio/). Supported hardware is the black PC Ultimate 2 Wireless edition 1 controller (6012, stock 1.10) and 6013 receiver (stock 1.06) with matching bootloaders and firmware. Connect one device at a time, receiver first. Close other configurators, use direct USB and keep power connected until full verification. Back up your settings and download the separate firmware backup before writing. An interrupted flash may leave a device unusable. Browser flashing is experimental.
+
+Studio checks the device and installed image, applies [binary patches](public/firmware/manifest.json) locally, verifies the target and asks before writing. Never flash a patch file directly. The Stock option reverses a recognized build. Unknown or partially written images require separate recovery. The backup covers the application region only. No stock images, device backups or user settings are distributed.
+
+* **Desktop** includes the tested 125 Hz mouse layout and high-resolution wheel support.
+* **Trial** targets 500 Hz pointer and scroll updates. Install both trials for configurable desktop controls and the longer mouse timeout. Hardware performance still needs confirmation.
+
+Start on 2.4 GHz with **X + Home**. Hold **View (minus) + Menu (plus)** for one second and release to toggle mouse mode. One pulse means mouse and two mean gamepad. Use the right stick to point and the left to scroll. Tap minus or plus separately for previous or next track. In **Tuning > Mouse & keyboard**, map 18 buttons and choose 15 minutes to 4 hours before mouse inactivity powers the controller off. The initial value is 2 hours. Normal gamepad sleep and the idle ring timer remain separate. The receiver signals mode changes through the rumble channel, so a competing rumble command can interrupt the signal.
+
+## Editor
+
 [Open the configurator](https://jshstadler.github.io/ultimate-2-studio/) · [Upstream web client](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux/tree/8d3944e/web)
 
 Unofficial, experimental WebHID editor for the **8BitDo Ultimate 2 Wireless for PC**. The web client is adapted from Miguel Sanz Boragan’s MIT-licensed project. The upstream copyright and licence are in LICENSE. No affiliation with 8BitDo.

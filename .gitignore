@@ -3,3 +3,12 @@ dist/
 coverage/
 test-results/
 playwright-report/
+!firmware/vendor/u2w/dist/
+!firmware/vendor/u2w/dist/*.patch.json
+firmware/inputs/
+firmware/build/
+firmware/export/
+firmware/**/__pycache__/
+firmware/**/*.bin
+firmware/**/*.exe
+firmware/**/*.log

@@ -1,6 +1,23 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+test('firmware requires a separate session and desktop controls save independently', async ({page})=>{
+  await page.goto('./')
+  await page.getByRole('button',{name:'Firmware',exact:true}).click()
+  const dialog=page.getByRole('dialog',{name:'Firmware'})
+  await expect(dialog).toContainText('6013')
+  await expect(dialog.getByRole('button',{name:/Flash /})).toHaveCount(0)
+  await dialog.getByRole('button',{name:'Close'}).click()
+  await demo(page)
+  await page.getByRole('button',{name:'Tuning'}).click()
+  await expect(page.getByLabel('Power off after')).toHaveValue('120')
+  await page.getByLabel('Power off after').selectOption('95')
+  await page.getByLabel('Mouse mode L4',{exact:true}).selectOption('14')
+  await expect(page.getByRole('status')).toHaveText('Saved and verified.')
+  await expect(page.getByLabel('Power off after')).toHaveValue('95')
+  await expect(page.getByLabel('Mouse mode L4',{exact:true})).toHaveValue('14')
+})
+
 async function demo(page: Page) {
   await page.goto('./')
   await page.getByRole('button', { name: 'Try demo' }).click()

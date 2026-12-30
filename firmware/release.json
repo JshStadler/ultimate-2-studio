@@ -1,0 +1,34 @@
+{
+  "build/idle/pad.bin": {
+    "size": 145408,
+    "sha256": "840ec6853eadfe99d4a473d87b71438d5eb4ff73df20be01f53d16c82c189a2f"
+  },
+  "build/idle/pad.tail.bin": {
+    "size": 920,
+    "sha256": "441f20840fe3deed3bb2a8b12c87b935bb6988e012c29b937e91585d6fa17624"
+  },
+  "build/receiver.bin": {
+    "size": 45056,
+    "sha256": "360c986f7e9bc66fbeab48bad2127f0125dd73e082356323f7496d1aa6baef4a"
+  },
+  "build/recovery/pad.bin": {
+    "size": 145408,
+    "sha256": "21d8275eea58eaf4ef651cf25c4b9fdb3a42452feb8086c1dcef34328a560762"
+  },
+  "build/recovery/pad.tail.bin": {
+    "size": 296,
+    "sha256": "b2252ab6eb516fcb7d449334cb2375bdb75ff2cb07772d4c9cb57346af977549"
+  },
+  "build/switch125.bin": {
+    "size": 45056,
+    "sha256": "83eb65504b1ffee6eaa979c6bebd812e9a37af2c3142c2ede7c9f261d188a57a"
+  },
+  "inputs/u2w-dongle-v1.06-stock.bin": {
+    "size": 40448,
+    "sha256": "e5bc101ea9b9f1c970a7fbffe4a92261400ad49cbdb58d4190d08a6fd404b3fe"
+  },
+  "inputs/u2w-stock-v1.10.image.bin": {
+    "size": 145408,
+    "sha256": "43d8cd222586f8a118d867cb60b0711dee504aed1354d548958d0e985dac30e7"
+  }
+}

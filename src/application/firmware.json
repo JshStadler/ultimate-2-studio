@@ -1,0 +1,32 @@
+{
+  "pad": {
+    "length": 147456,
+    "boot": "faab5fff75e88556749d15980f84926592fc04329da2866e9af36919af529fa5",
+    "stock": "66c9d0e9a9c6f63124243ea1ae368a840ef177c7500b04eeb401b7218ea294d3",
+    "desktop": {
+      "hash": "5fb44f116dda73f56045d1426bb9b1df2dbf64242d3fae0c0ecbefc16c270a30",
+      "file": "pad-desktop-5c5553de43.bin",
+      "patch": "5c5553de43271ad2f08e7753161dbddb2188589de417bf9cb4db2bac0594c0b9"
+    },
+    "trial": {
+      "hash": "21d6d1934a2fca8696cf6506f95a30ddacd21771468be61dc03158e5c6d08f0a",
+      "file": "pad-trial-82cf7b81f5.bin",
+      "patch": "82cf7b81f58c60f7174b1744d66751a43a6d18b796388224838b4652e4d7eed3"
+    }
+  },
+  "receiver": {
+    "length": 49152,
+    "boot": "20b9904986708ffae77491630faa24a5fb98ef073cdb557488a82be05e9ce5e7",
+    "stock": "7504ed44a2775d3d300f058c4c27d431a21462b0cb8d9b65b2d2735565a476b5",
+    "desktop": {
+      "hash": "36da7accabe291f26e6c298ef9bdea9237a06ba4a0c8ae187ccbc73ad834b0e9",
+      "file": "receiver-desktop-c2980bd698.bin",
+      "patch": "c2980bd69865527b9471d79eab586b84eb80b35beb71cc1313041f9089bf8b8d"
+    },
+    "trial": {
+      "hash": "675c333a5535ea893b1535dd964b74eb6a2eda7f7f3e6b2c3365639d409471e6",
+      "file": "receiver-trial-bbd13a2fb4.bin",
+      "patch": "bbd13a2fb445d6008127ac9c52b1134bfa7e31b13366b98c7ef29c838b119075"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import type { ConfigSession, Plan, Snapshot } from '../../application/config-ses
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
 import type { ExtraChange } from '../../application/default-buttons'
+import { Firmware } from './Firmware'
 import { Guide } from './Guide'
 import type { ProfileIndex } from '../../domain/values'
 import { Editor, activeProfile, firmware } from './Editor'
@@ -64,6 +65,7 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
             {ICONS.link}Connect controller
           </button>
           <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}Try demo</button>
+          <Firmware disabled={busy} />
         </div>
         <details className="udev">
           <summary>Linux USB permissions</summary>
