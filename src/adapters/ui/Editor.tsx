@@ -163,7 +163,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
               </option>)}
             </select>
           </label>
-          <p className="hint">Mouse mode only. Requires the 500 Hz trial receiver. Gamepad sleep and idle ring lighting stay separate.</p>
+          <p className="hint">Mouse mode only. Requires Desktop Plus on the receiver. Gamepad sleep and idle ring lighting stay separate.</p>
           <div className="desktop-bindings">
           {desktopNames.map((name,i)=><label key={name} data-changed={doc.desktop?.[i]!==desktopDefaults[i]}>
             {name}<select aria-label={'Mouse mode '+name} value={doc.desktop?.[i]} onChange={e=>{

@@ -4,14 +4,25 @@ This repository contains the web editor and the [controller and receiver firmwar
 
 ## Firmware
 
-In desktop Chrome or Edge, open **Firmware** on the [Studio start page](https://jshstadler.github.io/ultimate-2-studio/). Supported hardware is the black PC Ultimate 2 Wireless edition 1 controller (6012, stock 1.10) and 6013 receiver (stock 1.06) with matching bootloaders and firmware. Connect one device at a time, receiver first. Close other configurators, use direct USB and keep power connected until full verification. Back up your settings and download the separate firmware backup before writing. An interrupted flash may leave a device unusable. Browser flashing is experimental.
+In desktop Chrome or Edge, open **Firmware** on the [Studio start page](https://jshstadler.github.io/ultimate-2-studio/). **For the first install, start from the exact stock versions below.** If Studio recognizes an existing Desktop or Desktop Plus build, you can switch builds or restore stock directly.
 
-Studio checks the device and installed image, applies [binary patches](public/firmware/manifest.json) locally, verifies the target and asks before writing. Never flash a patch file directly. The Stock option reverses a recognized build. Unknown or partially written images require separate recovery. The backup covers the application region only. No stock images, device backups or user settings are distributed.
+| Update order | Required stock firmware | Connection |
+| --- | --- | --- |
+| 1. PC receiver (6013) | 1.06 | Turn off the controller. Leave the receiver in the dock connected to the PC by USB, or plug the receiver directly into the PC. |
+| 2. Black Ultimate 2 Wireless for PC, edition 1 (6012) | 1.10 | Disconnect the receiver. Hold X while connecting the controller directly by USB. Follow the prompts to enter firmware mode. |
+
+Studio reads the installed firmware from each device over USB. It downloads [binary patches](public/firmware/manifest.json) from this project's GitHub Pages site and applies them locally in the browser. It never downloads firmware from 8BitDo or uploads your backup. When switching builds, Studio reverses the previous patch in memory before applying the new one. Studio checks the bootloader, installed image and reconstructed target before writing. Unknown firmware and partially written images require separate recovery.
+
+**Browser flashing is experimental.** Close other configurators and back up your settings separately. The firmware backup covers the application region only. Never flash a patch file directly. Keep USB connected until verification finishes. An interrupted flash can leave a device unusable.
+
+Choose the same build for both devices.
 
 * **Desktop** includes the tested 125 Hz mouse layout and high-resolution wheel support.
-* **Trial** targets 500 Hz pointer and scroll updates. Install both trials for configurable desktop controls and the longer mouse timeout. Hardware performance still needs confirmation.
+* **Desktop Plus** (previously Trial) adds 500 Hz mouse updates, editable bindings and a separate mouse timeout.
 
-Start on 2.4 GHz with **X + Home**. Hold **View (minus) + Menu (plus)** for one second and release to toggle mouse mode. One pulse means mouse and two mean gamepad. Use the right stick to point and the left to scroll. Tap minus or plus separately for previous or next track. In **Tuning > Mouse & keyboard**, map 18 buttons and choose 15 minutes to 4 hours before mouse inactivity powers the controller off. The initial value is 2 hours. Normal gamepad sleep and the idle ring timer remain separate. The receiver signals mode changes through the rumble channel, so a competing rumble command can interrupt the signal.
+Both Desktop Plus images passed full readback on hardware using the command-line flashers. Continuous mouse movement measured 500 Hz over USB. The controller reported the default 120-minute timeout. The full two-hour wait and browser-based flashing still need hardware testing. The browser install and rollback simulations passed.
+
+Start on 2.4 GHz with **X + Home**. Hold **View (minus) + Menu (plus)** for one second and release to toggle mouse mode. One pulse means mouse and two mean gamepad. Use the right stick to point and the left to scroll. Tap minus or plus separately for previous or next track. With Desktop Plus, open **Tuning > Mouse & keyboard** to map 18 buttons and choose 15 minutes to 4 hours before mouse inactivity powers the controller off. The initial value is 2 hours. Normal gamepad sleep and the idle ring timer remain separate. The receiver signals mode changes through the rumble channel, so a competing rumble command can interrupt the signal.
 
 ## Editor
 

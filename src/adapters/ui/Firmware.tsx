@@ -29,7 +29,7 @@ export function Firmware({disabled}:{disabled:boolean}){
   const [candidate,setCandidate]=useState<Uint8Array>()
   const writing=useRef(false)
   const pad=kind==='pad'
-  const labels={stock:'Stock '+(pad?'1.10':'1.06'),desktop:pad?'Desktop':'Desktop · 125 Hz mouse',trial:pad?'Trial · editable buttons':'Trial · 500 Hz mouse'}
+  const labels={stock:'Stock '+(pad?'1.10':'1.06'),desktop:pad?'Desktop':'Desktop · 125 Hz mouse',trial:pad?'Desktop Plus · editable buttons':'Desktop Plus · 500 Hz mouse'}
   const progress=(s:string,p:number)=>{setStatus(s);setPercent(Math.round(100*p))}
   useEffect(()=>{
     if(!busy)return
@@ -75,14 +75,16 @@ export function Firmware({disabled}:{disabled:boolean}){
     <dialog ref={dialog} className="firmware" aria-labelledby="fw-title" onCancel={e=>{if(busy)e.preventDefault()}} onClose={reset}>
       <div className="fw-head"><div><p className="eyebrow">Ultimate 2 Wireless · PC</p><h2 id="fw-title">Firmware</h2></div>
         <button type="button" disabled={busy} onClick={()=>dialog.current?.close()}>Close</button></div>
-      <p className="fw-note">Experimental · An interrupted update can leave the device unusable. Save your work, close Ultimate Software and connect one device at a time. Keep USB connected during writes.</p>
+      <p className="fw-note">Browser flashing is experimental. An interrupted update can leave the device unusable. Close Ultimate Software and keep USB connected until verification finishes.</p>
       <div className="fw-choices">
         {(['receiver','pad'] as const).map(k=><button key={k} type="button" disabled={busy || step!=='start'} aria-pressed={k===kind}
           onClick={()=>{reset();setKind(k)}}>{k==='pad'?'Controller · 6012':'Receiver · 6013'}</button>)}
       </div>
       {step==='start' && <>
-        <p>{pad?'Black PC model, edition 1, v1.10. Unplug the dock and receiver. Hold X while connecting the controller directly by USB in normal mode. Select the 8BitDo configuration interface.':'PC receiver v1.06 only. Turn off the controller. Plug the small receiver directly into USB without the dock. The check restarts it in firmware mode.'}</p>
-        <p>Desktop includes mouse mode, keyboard shortcuts and smooth scrolling. Install the receiver first, then the controller for independent button mappings. Trials are optional and unverified on hardware.</p>
+        <p><strong>First install requires stock {pad?'1.10 on the black edition 1 controller':'1.06 on the PC receiver'}.</strong> You can also update or restore a recognized Studio build.</p>
+        <p>{pad?'Disconnect the receiver. Hold X while plugging the controller directly into the PC by USB. Select the 8BitDo configuration interface.':'Update the receiver first. Turn off the controller. Leave the receiver in the USB-connected dock or plug it directly into the PC. The check restarts the receiver in firmware mode.'}</p>
+        <p>Studio reads the firmware from your {pad?'controller':'receiver'} and applies patches from GitHub Pages in your browser. It never downloads firmware from 8BitDo.</p>
+        <p><strong>Desktop</strong> includes a 125 Hz mouse, keyboard shortcuts and smooth scrolling. <strong>Desktop Plus</strong> adds a 500 Hz mouse, editable buttons and a separate sleep timer. Use the same build on both devices.</p>
         {navigator.hid?<button type="button" disabled={busy} className="primary" onClick={()=>run(async()=>{
           await normal(kind,await select(kind,false,navigator.hid));setStep('boot')
         })}>{pad?'Check controller':'Check & restart receiver'}</button>:<p>Use desktop Chrome or Edge with WebHID for USB access.</p>}
@@ -99,7 +101,7 @@ export function Firmware({disabled}:{disabled:boolean}){
         <label>Target firmware <select disabled={busy} value={to} onChange={e=>{setTo(e.target.value as Version);setCandidate(undefined);setAgree(false)}}>
           {(['desktop','trial','stock'] as const).filter(v=>v!==snapshot.version).map(v=><option key={v} value={v}>{labels[v]}</option>)}
         </select></label>
-        <p>{to==='trial'?(pad?'Remap 18 buttons in Tuning. Install the 500 Hz trial receiver first for the adjustable mouse timeout (2 hours by default) and entry flash.':'The mouse targets 500 Hz. Gamepad timing stays unchanged.'):to==='stock'?'Remove the custom firmware on this device.':'Use the original desktop controls with negotiated smooth scrolling.'}</p>
+        <p>{to==='trial'?(pad?'Remap 18 buttons in Tuning. Install Desktop Plus on the receiver first for the adjustable mouse timeout (2 hours by default) and entry flash.':'We measured 500 Hz during continuous mouse movement. Gamepad timing stays unchanged.'):to==='stock'?'Remove the custom firmware on this device.':'Use the original desktop controls with negotiated smooth scrolling.'}</p>
         {!candidate?<button type="button" disabled={busy || !saved} onClick={()=>run(review)}>Prepare update</button>:<>
           <p>Verified image · {sectors(kind,snapshot.bytes,candidate).length} sectors to write</p>
           <label className="fw-confirm"><input type="checkbox" checked={agree} disabled={busy} onChange={e=>setAgree(e.target.checked)}/>I saved my backup, kept the same device connected and accept the risk of a failed flash.</label>
@@ -107,7 +109,7 @@ export function Firmware({disabled}:{disabled:boolean}){
         </>}
       </>}
       {busy && <div role="status">{status} · {percent}%<progress max="100" value={percent}/></div>}
-      {step==='done' && <div role="status"><h3>Full readback verified</h3><p>{labels[to]} installed. {pad?'Unplug USB and hold Home until off. Start with X + Home on 2.4G.':'Unplug and reconnect the receiver before using it.'}</p></div>}
+      {step==='done' && <div role="status"><h3>Full readback verified</h3><p>{labels[to]} installed. {pad?'Unplug USB and hold Home until off. Start with X + Home on 2.4G.':'Reconnect the receiver or the dock USB cable before using it.'}</p></div>}
       {error && <p role="alert">{error} {step==='failed'?'A write started. Keep USB connected. Do not power-cycle. Preserve the backup and seek recovery help.':'No sectors were written.'}</p>}
       {step!=='start' && step!=='failed' && !busy && <button type="button" onClick={reset}>{step==='done'?'Another device':'Start over'}</button>}
       <details><summary>Downloads & source</summary>
