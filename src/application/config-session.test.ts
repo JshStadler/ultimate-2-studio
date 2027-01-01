@@ -5,6 +5,7 @@ import type { InputDrain, ReportChannel } from './ports'
 import { NoAnswerError } from './link'
 import { DemoTransport } from '../adapters/demo'
 import { ConfigRecord } from '../domain/config-record'
+import { defaultSlot } from '../domain/record'
 import { InvariantError } from '../domain/values'
 import { CMD_SET_THEME, CMD_WRITE } from '../domain/packet'
 import { IDLE } from '../domain/live-input'
@@ -24,6 +25,26 @@ async function connected() {
   ctx.t.log.length = 0
   return { ...ctx, snap }
 }
+
+it('deletes only the selected profile and switches to Default only when needed', async () => {
+  const { s, snap } = await connected()
+  for (const slot of [0, 1, 2] as const) {
+    const full = defaultSlot(snap.record.toDoc(), slot, 'Test')
+    const base = snap.record.withChanges(full).next
+    const doc = base.toDoc()
+    doc.slots[slot].flag = 'off'
+    doc.slots[slot].name = ''
+    const plan = s.planChanges(base, doc, 2, 2)
+    const bytes = plan.next.toBytes()
+    expect(new DataView(bytes.buffer).getUint32(4*slot,true)).toBe(0)
+    expect(bytes[18]).toBe(slot === 0 ? 3 : 0)
+    const original = base.toBytes()
+    expect(bytes.every((b,i) => b===original[i] || (i>=12 && i<16) ||
+      (slot===0 && i===18) || Math.floor(i/4)===slot || Math.floor((i-20)/32)===slot)).toBe(true)
+    plan.next.assertWritableOver(base)
+  }
+  await s.disconnect()
+})
 
 describe('Connect', () => {
   it('liga o dreno antes de abrir o canal e lê tudo', async () => {

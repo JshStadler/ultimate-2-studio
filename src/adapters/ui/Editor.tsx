@@ -64,7 +64,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed, extras, acces
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     leds: () => null,
-    profile: () => <Profile {...ctx} state={state} />,
+    profile: () => <Profile key={state.profile} {...ctx} state={state} auto={auto} />,
   }
 
   return (
@@ -446,17 +446,39 @@ function Leds({ slot, edit, dirty,theme }: Ctx & {theme:number|null}) {
   )
 }
 
-function Profile({ slot, edit, state }: Ctx & { state: State }) {
+function Profile({ slot, edit, state, auto }: Ctx & { state: State; auto: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const snap = state.snap as Snapshot
   const read = snap.record.toDoc()
   const pid = snap.info.devicePid
+  const n = state.profile
+  function remove() {
+    if (n === 3 || state.phase !== 'ready') return
+    dialog.current?.close()
+    // Zero is the firmware's deleted flag. Drop staged edits for this slot
+    // and leave the other slots, extension bytes and macro storage alone.
+    const original = read.slots[n]
+    edit(s => Object.assign(s, original, original.flag === 'enabled' ? {flag:'off', name:''} : {}))
+  }
   return (
     <div className="cards">
-      {state.profile!==3 && slot.flag === 'enabled' && (
+      {n!==3 && slot.flag === 'enabled' && (
         <div className="card">
           <label htmlFor="profile-name">Profile name</label>
           <input id="profile-name" name="profile-name" className="text" autoComplete="off" spellCheck={false} value={slot.name} maxLength={16} onChange={(e) => edit((s) => void (s.name = e.target.value))} />
           <p className="hint">Up to 16 characters. Also shown in Ultimate Software.</p>
+          <button type="button" className="remove-profile" disabled={state.phase !== 'ready'}
+            onClick={() => dialog.current?.showModal()}>Delete profile</button>
+          <dialog ref={dialog} className="profile-confirm" aria-labelledby="delete-title" aria-describedby="delete-impact">
+              <h2 id="delete-title">Delete {profileLabel(n)}?</h2>
+              <p id="delete-impact">This removes {slot.name ? <strong>{slot.name}</strong> : 'this profile'} from the profile cycle.
+                {read.cur_slot === n && ' The controller will switch to Default.'} You can reuse this slot by creating a new profile from defaults.</p>
+              <p className="hint">{auto ? 'Studio will save the deletion automatically.' : 'Review and save to apply the deletion. You can discard it before saving.'}</p>
+              <div className="dialog-actions">
+                <button type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+                <button type="button" className="remove-profile" onClick={remove}>Delete {profileLabel(n)}</button>
+              </div>
+          </dialog>
         </div>
       )}
       <section className="card" aria-labelledby="info-title">

@@ -26,6 +26,8 @@ Start on 2.4 GHz with **X + Home**. Hold **View (minus) + Menu (plus)** for one 
 
 ## Editor
 
+To delete a custom profile, select **Profile 1**, **2** or **3**, open **Profile** and choose **Delete profile**. Confirm the slot. With Auto-apply off, review and save or discard the change. Deleting the active profile selects Default. The slot stays available for **Create from defaults**. Deletion clears the slot flag and name, leaving the other profiles, shared tuning and separate macro storage intact.
+
 [Open the configurator](https://jshstadler.github.io/ultimate-2-studio/) · [Upstream web client](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux/tree/8d3944e/web)
 
 Unofficial, experimental WebHID editor for the **8BitDo Ultimate 2 Wireless for PC**. The web client is adapted from Miguel Sanz Boragan’s MIT-licensed project. The upstream copyright and licence are in LICENSE. No affiliation with 8BitDo.

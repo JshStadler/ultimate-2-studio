@@ -47,7 +47,15 @@ export function Review({ plan, doc, theme, onConfirm, onCancel }: Props) {
         {plan.changed.includes('lights/brightness') && doc.lights?.brightness===0 &&
           <p role="alert" className="light-warning">Saving 0% turns off the Home ring and hides the low-battery warning.</p>}
         <ul className="changes">
-          {plan.changed.map((p) => <Change key={p} what={label(p)} before={at(before, p)} after={at(doc, p)} />)}
+          {plan.changed.map((p) => {
+            if (p === 'cur_slot') return <Change key={p} what="Active profile" before={'Profile '+(before.cur_slot+1)} after="Default" />
+            const slot = /^slots\/([012])\/(flag|name)$/.exec(p)
+            if (slot && doc.slots[Number(slot[1])]?.flag === 'off') {
+              const i = Number(slot[1])
+              return slot[2] === 'name' ? null : <Change key={p} what={'Profile '+(i+1)} before={before.slots[i]?.name || 'Enabled'} after="Deleted" />
+            }
+            return <Change key={p} what={label(p)} before={at(before, p)} after={at(doc, p)} />
+          })}
           {plan.theme !== null && <Change what="Ring effect" before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
         </ul>
         <div className="dialog-actions">

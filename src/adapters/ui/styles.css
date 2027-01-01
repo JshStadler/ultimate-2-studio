@@ -686,6 +686,16 @@ input.text { width: 100%; }
 .changes .before { color: var(--muted); text-decoration: line-through; }
 .changes .after { color: var(--accent-text); font-weight: 600; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); flex-wrap: wrap; }
+.remove-profile { color: var(--error); background: var(--error-soft); border-color: transparent; }
+.card > .remove-profile { margin-top: var(--s4); }
+.profile-confirm {
+  margin: auto; width: min(440px, 92vw); padding: var(--s5);
+  color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; text-align: left; overflow-wrap: anywhere;
+}
+.profile-confirm::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
+.profile-confirm h2 { font-size: 1.25rem; }
+.profile-confirm p, .profile-confirm .dialog-actions { margin-top: var(--s4); }
 
 /* ---------- celular ---------- */
 

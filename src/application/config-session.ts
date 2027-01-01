@@ -100,7 +100,12 @@ export class ConfigSession {
   }
 
   planChanges(base: ConfigRecord, doc: ConfigDoc, theme: number | null, nextTheme: number | null): Plan {
-    const { next, changed } = base.withChanges(doc)
+    // Keep the live slot in the editor until the write succeeds. Recompute
+    // on every plan in case the user cycles profiles during a manual edit.
+    const active = doc.cur_slot
+    const deletingActive = doc.slots[active]?.flag === 'off' &&
+      base.toDoc().slots[active]?.flag === 'enabled'
+    const { next, changed } = base.withChanges(deletingActive ? {...doc, cur_slot: 3} : doc)
     const t = nextTheme === theme ? null : nextTheme
     return { base, next, changed, theme: t === null ? null : ledTheme(t) }
   }
